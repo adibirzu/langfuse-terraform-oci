@@ -1,5 +1,7 @@
 # langfuse-terraform-oci
 
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/adibirzu/langfuse-terraform-oci/archive/refs/heads/main.zip)
+
 Standalone Terraform scaffold for a production-oriented Langfuse deployment on OCI. It ports the Langfuse Kubernetes module pattern to OCI services: private OKE, OCI Database with PostgreSQL, OCI Cache, Object Storage, Vault/KMS, private networking, observability, and an opt-in public edge.
 
 Default posture is private-only: no public OKE API endpoint, no public worker IPs, no public Postgres/Redis/Object Storage/ClickHouse/Langfuse endpoint. Public ingress requires explicit CIDR allowlists plus WAF and OIDC guards.
@@ -19,6 +21,8 @@ terraform validate
 ## Deploy With OCI Resource Manager Stack
 
 Use OCI Resource Manager for shared environments so Terraform state stays in OCI instead of local files.
+
+The button at the top opens OCI Resource Manager with this repository's public `main` branch archive as the stack configuration source. Fill the stack variables in the OCI Console from your runtime context only; do not paste committed `*.tfvars`, secrets, kubeconfigs, HMAC keys, Langfuse keys, private IPs, or raw tenant topology into docs or issues.
 
 1. Bind and preflight the target OCI context from your OCI operations workspace. Export only variables, for example:
 
