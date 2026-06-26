@@ -1,0 +1,57 @@
+resource "oci_containerengine_cluster" "this" {
+  compartment_id     = var.compartment_id
+  kubernetes_version = var.kubernetes_version
+  name               = "${var.project_name}-oke"
+  vcn_id             = var.vcn_id
+  type               = "ENHANCED_CLUSTER"
+  endpoint_config {
+    is_public_ip_enabled = false
+    subnet_id            = var.subnet_id
+    nsg_ids              = var.nsg_ids
+  }
+  options {
+    service_lb_subnet_ids = [var.subnet_id]
+    kubernetes_network_config {
+      pods_cidr     = "10.244.0.0/16"
+      services_cidr = "10.96.0.0/16"
+    }
+  }
+  freeform_tags = var.freeform_tags
+  defined_tags  = var.defined_tags
+}
+
+locals {
+  pools = {
+    system     = { min = 1, max = 2, label = "system" }
+    langfuse   = { min = var.node_pool_min, max = var.node_pool_max, label = "langfuse" }
+    clickhouse = { min = 1, max = 2, label = "clickhouse" }
+  }
+}
+
+resource "oci_containerengine_node_pool" "pool" {
+  for_each           = local.pools
+  cluster_id         = oci_containerengine_cluster.this.id
+  compartment_id     = var.compartment_id
+  kubernetes_version = var.kubernetes_version
+  name               = "${var.project_name}-${each.key}"
+  node_shape         = var.node_pool_shape
+  node_config_details {
+    size = each.value.min
+    placement_configs {
+      availability_domain = "AD-1"
+      subnet_id           = var.subnet_id
+    }
+    nsg_ids = var.nsg_ids
+  }
+  node_source_details {
+    source_type             = "IMAGE"
+    boot_volume_size_in_gbs = var.node_boot_volume_gb
+    image_id                = var.node_pool_image_id
+  }
+  initial_node_labels {
+    key   = "workload"
+    value = each.value.label
+  }
+  freeform_tags = var.freeform_tags
+  defined_tags  = var.defined_tags
+}

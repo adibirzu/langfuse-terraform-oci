@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ACTION="${1:-help}"
+PACKAGE_PATH="${ORM_PACKAGE_PATH:-$ROOT/dist/langfuse-terraform-oci-orm.zip}"
+VARIABLES_JSON="${ORM_VARIABLES_JSON:-}"
+STACK_DISPLAY_NAME="${ORM_STACK_DISPLAY_NAME:-}"
+TERRAFORM_VERSION="${ORM_TERRAFORM_VERSION:-1.5.x}"
+EXECUTE="${OCI_ORM_EXECUTE:-false}"
+
+redact_line() {
+  sed -E 's/ocid1\.[A-Za-z0-9._-]+/<OCID>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/(sk|pk|isk)_[A-Za-z0-9_-]+/<KEY>/g'
+}
+
+stack_tags_json() {
+  python3 - "$STACK_DISPLAY_NAME" <<'PYJSON'
+import json
+import sys
+print(json.dumps({"project": sys.argv[1]}))
+PYJSON
+}
+
+require_file() {
+  if [[ ! -f "$1" ]]; then
+    echo "missing file: $1" >&2
+    exit 2
+  fi
+}
+
+print_mutation_notice() {
+  if [[ "$EXECUTE" != "true" ]]; then
+    echo "dry-run: set OCI_ORM_EXECUTE=true to run this OCI Resource Manager mutation"
+  fi
+}
+
+run_or_print() {
+  print_mutation_notice
+  printf 'command:'
+  printf ' %q' "$@" | redact_line
+  echo
+  if [[ "$EXECUTE" == "true" ]]; then
+    "$@" 2>&1 | redact_line
+  fi
+}
+
+case "$ACTION" in
+  package)
+    "$ROOT/scripts/package-orm.sh" "$PACKAGE_PATH"
+    ;;
+  write-vars-template)
+    OUT="${2:-$ROOT/dist/orm-variables.template.json}"
+    mkdir -p "$(dirname "$OUT")"
+    cat > "$OUT" <<'JSON'
+{
+  "project_name": "${PROJECT_NAME}",
+  "compartment_id": "${COMPARTMENT_OCID}",
+  "region": "${OCI_REGION}",
+  "node_pool_image_id": "${OKE_WORKER_IMAGE_OCID}",
+  "public_ingress_enabled": "false",
+  "private_ingress_enabled": "true"
+}
+JSON
+    echo "$OUT"
+    ;;
+  install)
+    "$ROOT/scripts/package-orm.sh" "$PACKAGE_PATH" >/dev/null
+    "$0" create-stack
+    ;;
+  create-stack)
+    : "${ORM_COMPARTMENT_ID:?set ORM_COMPARTMENT_ID from your bound OCI context}"
+    : "${STACK_DISPLAY_NAME:?set ORM_STACK_DISPLAY_NAME}"
+    : "${VARIABLES_JSON:?set ORM_VARIABLES_JSON to a JSON file with Terraform variables}"
+    require_file "$PACKAGE_PATH"
+    require_file "$VARIABLES_JSON"
+    TAGS_JSON="$(stack_tags_json)"
+    run_or_print oci resource-manager stack create       --compartment-id "$ORM_COMPARTMENT_ID"       --display-name "$STACK_DISPLAY_NAME"       --terraform-version "$TERRAFORM_VERSION"       --config-source "$PACKAGE_PATH"       --variables "file://$VARIABLES_JSON"       --freeform-tags "$TAGS_JSON"
+    ;;
+  plan)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    run_or_print oci resource-manager job create-plan-job       --stack-id "$ORM_STACK_ID"       --display-name "${ORM_PLAN_DISPLAY_NAME:-terraform-plan}"       --job-operation-details-is-provider-upgrade-required false
+    ;;
+  apply-from-plan)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    : "${ORM_PLAN_JOB_ID:?set ORM_PLAN_JOB_ID to the reviewed plan job OCID}"
+    run_or_print oci resource-manager job create-apply-job       --stack-id "$ORM_STACK_ID"       --display-name "${ORM_APPLY_DISPLAY_NAME:-terraform-apply}"       --execution-plan-strategy FROM_PLAN_JOB_ID       --execution-plan-job-id "$ORM_PLAN_JOB_ID"       --job-operation-details-is-provider-upgrade-required false
+    ;;
+  drift)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    run_or_print oci resource-manager stack detect-drift       --stack-id "$ORM_STACK_ID"       --is-provider-upgrade-required false
+    ;;
+  destroy)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    if [[ "$EXECUTE" == "true" && "${ORM_CONFIRM_DESTROY:-}" != "destroy" ]]; then
+      echo "refusing destructive ORM destroy: set ORM_CONFIRM_DESTROY=destroy" >&2
+      exit 3
+    fi
+    run_or_print oci resource-manager job create-destroy-job       --stack-id "$ORM_STACK_ID"       --display-name "${ORM_DESTROY_DISPLAY_NAME:-terraform-destroy}"       --execution-plan-strategy AUTO_APPROVED       --job-operation-details-is-provider-upgrade-required false
+    ;;
+  logs)
+    : "${ORM_JOB_ID:?set ORM_JOB_ID}"
+    oci resource-manager job get-job-logs --job-id "$ORM_JOB_ID" --all | redact_line
+    ;;
+  help|*)
+    cat <<'EOF'
+Usage: scripts/orm-stack.sh <action>
+
+Actions:
+  package              Build the OCI Resource Manager zip package.
+  write-vars-template  Write a placeholder variables JSON template.
+  install              Package and create an ORM stack from runtime variables.
+  create-stack         Create an ORM stack from the zip and variables JSON.
+  plan                 Create a plan job for ORM_STACK_ID.
+  apply-from-plan      Apply only the reviewed ORM_PLAN_JOB_ID.
+  drift                Detect stack drift for ORM_STACK_ID.
+  destroy              Create a destroy job for ORM_STACK_ID; execute requires ORM_CONFIRM_DESTROY=destroy.
+  logs                 Fetch redacted ORM_JOB_ID logs.
+
+Mutating actions are dry-run by default. Set OCI_ORM_EXECUTE=true to execute.
+Required values are supplied through environment variables, not committed files.
+EOF
+    ;;
+esac

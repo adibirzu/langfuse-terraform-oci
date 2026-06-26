@@ -1,0 +1,178 @@
+variable "project_name" {
+  type = string
+}
+variable "compartment_id" {
+  type      = string
+  sensitive = true
+}
+variable "region" {
+  type = string
+}
+variable "freeform_tags" {
+  type    = map(string)
+  default = {}
+}
+variable "defined_tags" {
+  type    = map(string)
+  default = {}
+}
+variable "create_network" {
+  type    = bool
+  default = true
+}
+variable "vcn_cidr" {
+  type    = string
+  default = "10.42.0.0/16"
+}
+variable "oke_subnet_cidr" {
+  type    = string
+  default = "10.42.10.0/24"
+}
+variable "data_subnet_cidr" {
+  type    = string
+  default = "10.42.20.0/24"
+}
+variable "edge_subnet_cidr" {
+  type    = string
+  default = "10.42.30.0/24"
+}
+variable "smoke_vm_subnet_cidr" {
+  type    = string
+  default = "10.42.40.0/24"
+}
+variable "kubernetes_version" {
+  type    = string
+  default = "v1.31.1"
+}
+variable "node_pool_shape" {
+  type    = string
+  default = "VM.Standard.E4.Flex"
+}
+variable "node_pool_min" {
+  type    = number
+  default = 1
+}
+variable "node_pool_max" {
+  type    = number
+  default = 3
+}
+variable "node_boot_volume_gb" {
+  type    = number
+  default = 100
+}
+
+variable "node_pool_image_id" {
+  type        = string
+  default     = null
+  description = "OKE worker image OCID. Set from the target region during Resource Manager plan review."
+}
+variable "postgres_shape" {
+  type    = string
+  default = "PostgreSQL.VM.Standard.E4.Flex.2.32GB"
+}
+variable "postgres_instance_count" {
+  type    = number
+  default = 1
+}
+variable "postgres_storage_gb" {
+  type    = number
+  default = 256
+}
+variable "postgres_db_name" {
+  type    = string
+  default = "langfuse"
+}
+variable "redis_node_count" {
+  type    = number
+  default = 3
+}
+variable "redis_node_memory_gb" {
+  type    = number
+  default = 16
+}
+variable "redis_cluster_mode" {
+  type    = bool
+  default = true
+}
+variable "clickhouse_mode" {
+  type    = string
+  default = "oke"
+
+  validation {
+    condition     = contains(["oke", "external"], var.clickhouse_mode)
+    error_message = "clickhouse_mode must be oke or external."
+  }
+}
+variable "clickhouse_storage_gb" {
+  type    = number
+  default = 512
+}
+variable "clickhouse_replicas" {
+  type    = number
+  default = 1
+}
+variable "langfuse_domain" {
+  type    = string
+  default = ""
+}
+variable "helm_chart_version" {
+  type    = string
+  default = "1.5.36"
+}
+variable "langfuse_replicas" {
+  type    = number
+  default = 2
+}
+variable "worker_replicas" {
+  type    = number
+  default = 2
+}
+variable "additional_env" {
+  type      = map(string)
+  default   = {}
+  sensitive = true
+}
+variable "private_ingress_enabled" {
+  type    = bool
+  default = true
+}
+variable "public_ingress_enabled" {
+  type    = bool
+  default = false
+}
+variable "public_allowed_cidrs" {
+  type    = list(string)
+  default = []
+}
+variable "enable_waf" {
+  type    = bool
+  default = true
+}
+variable "enable_oidc" {
+  type    = bool
+  default = true
+}
+variable "enable_smoke_vm" {
+  type    = bool
+  default = true
+}
+variable "enable_log_analytics" {
+  type    = bool
+  default = true
+}
+variable "enable_alarms" {
+  type    = bool
+  default = true
+}
+variable "kubeconfig_path" {
+  type    = string
+  default = null
+}
+variable "kubeconfig_context" {
+  type    = string
+  default = null
+}
+
+locals {
+  tags = merge(var.freeform_tags, { project = var.project_name, managed_by = "terraform", workload = "langfuse" })
+}
