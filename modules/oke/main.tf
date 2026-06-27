@@ -8,11 +8,24 @@ data "oci_containerengine_node_pool_option" "this" {
 }
 
 locals {
-  kubernetes_version = var.kubernetes_version != "" ? var.kubernetes_version : element(
-    sort(data.oci_containerengine_cluster_option.this.kubernetes_versions),
-    length(data.oci_containerengine_cluster_option.this.kubernetes_versions) - 1
-  )
-  node_pool_image_id = var.node_pool_image_id != "" ? var.node_pool_image_id : data.oci_containerengine_node_pool_option.this.sources[0].image_id
+  default_kubernetes_versions = reverse(sort(data.oci_containerengine_cluster_option.this.kubernetes_versions))
+  compatible_kubernetes_versions = [
+    for version in local.default_kubernetes_versions : version
+    if length([
+      for source in coalesce(data.oci_containerengine_node_pool_option.this.sources, []) :
+      source.image_id
+      if length(regexall("-OKE-${replace(version, "v", "")}-", source.source_name)) > 0
+      && length(regexall("aarch64|GPU", source.source_name)) == 0
+    ]) > 0
+  ]
+  kubernetes_version = var.kubernetes_version != "" ? var.kubernetes_version : local.compatible_kubernetes_versions[0]
+  worker_image_candidates = [
+    for source in coalesce(data.oci_containerengine_node_pool_option.this.sources, []) :
+    source
+    if length(regexall("-OKE-${replace(local.kubernetes_version, "v", "")}-", source.source_name)) > 0
+    && length(regexall("aarch64|GPU", source.source_name)) == 0
+  ]
+  node_pool_image_id = var.node_pool_image_id != "" ? var.node_pool_image_id : local.worker_image_candidates[0].image_id
 }
 
 resource "oci_containerengine_cluster" "this" {

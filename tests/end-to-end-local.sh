@@ -45,6 +45,15 @@ fi
   echo "Object Storage upload buckets must use supported chart values" >&2
   exit 1
 }
+(
+  rg -q 'oci_containerengine_cluster_kube_config' providers.tf &&
+  ! rg -q 'config_path|config_context' providers.tf &&
+  rg -q 'cluster_region.*= var.region' providers.tf &&
+  rg -q 'worker_image_candidates' modules/oke/main.tf
+) || {
+  echo "OKE providers must use generated token authentication and compatible worker images" >&2
+  exit 1
+}
 if ! rg -q 'postgres_deployment_mode.*"managed"' dist/orm-variables.template.json || \
    ! rg -q 'redis_deployment_mode.*"managed"' dist/orm-variables.template.json; then
   echo "ORM variables template does not preserve managed data services as the default" >&2
