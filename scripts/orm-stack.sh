@@ -57,14 +57,22 @@ case "$ACTION" in
   "region": "${OCI_REGION}",
   "node_pool_image_id": "${OKE_WORKER_IMAGE_OCID}",
   "public_ingress_enabled": "false",
-  "postgres_deployment_mode": "managed",
-  "redis_deployment_mode": "managed",
+  "postgres_deployment_mode": "auto",
+  "redis_deployment_mode": "auto",
   "private_ingress_enabled": "true"
 }
 JSON
     echo "$OUT"
     ;;
+  resolve-data-services)
+    "$ROOT/scripts/resolve-data-services.sh"
+    ;;
   install)
+    if [[ "$EXECUTE" == "true" ]]; then
+      "$ROOT/scripts/resolve-data-services.sh"
+    else
+      echo "dry-run: data-service auto resolution runs when OCI_ORM_EXECUTE=true"
+    fi
     "$ROOT/scripts/package-orm.sh" "$PACKAGE_PATH" >/dev/null
     "$0" create-stack
     ;;
@@ -108,6 +116,7 @@ Usage: scripts/orm-stack.sh <action>
 
 Actions:
   package              Build the OCI Resource Manager zip package.
+  resolve-data-services Resolve auto data-service modes in ORM_VARIABLES_JSON using OCI capacity.
   write-vars-template  Write a placeholder variables JSON template.
   install              Package and create an ORM stack from runtime variables.
   create-stack         Create an ORM stack from the zip and variables JSON.

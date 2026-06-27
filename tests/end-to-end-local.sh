@@ -54,9 +54,18 @@ fi
   echo "OKE providers must use generated token authentication and compatible worker images" >&2
   exit 1
 }
-if ! rg -q 'postgres_deployment_mode.*"managed"' dist/orm-variables.template.json || \
-   ! rg -q 'redis_deployment_mode.*"managed"' dist/orm-variables.template.json; then
-  echo "ORM variables template does not preserve managed data services as the default" >&2
+(
+  rg -q 'resolve-data-services' scripts/orm-stack.sh &&
+  rg -q 'dbsystem-count' scripts/resolve-data-services.sh &&
+  rg -q 'redis-node-count' scripts/resolve-data-services.sh &&
+  rg -q 'postgres_deployment_mode.*"auto"' dist/orm-variables.template.json
+) || {
+  echo "ORM data-service capacity resolver is incomplete" >&2
+  exit 1
+}
+if ! rg -q 'postgres_deployment_mode.*"auto"' dist/orm-variables.template.json || \
+   ! rg -q 'redis_deployment_mode.*"auto"' dist/orm-variables.template.json; then
+  echo "ORM variables template does not request capacity-based data service resolution" >&2
   exit 1
 fi
 ( cd examples/private && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
@@ -74,6 +83,10 @@ if rg -n '(^|/)\.terraform/|\.tfstate|\.tfvars|\.zip$' /tmp/langfuse-orm-zip-lis
 fi
 if ! rg -n '^schema\.yaml$' /tmp/langfuse-orm-zip-list.txt >/dev/null; then
   echo "package is missing schema.yaml for OCI Resource Manager typed variables" >&2
+  exit 1
+fi
+if ! rg -n '^scripts/resolve-data-services.sh$' /tmp/langfuse-orm-zip-list.txt >/dev/null; then
+  echo "package is missing the ORM data-service capacity resolver" >&2
   exit 1
 fi
 if rg -n 'private-cap|cap-test-runbook' /tmp/langfuse-orm-zip-list.txt; then
