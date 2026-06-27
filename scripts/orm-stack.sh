@@ -57,6 +57,8 @@ case "$ACTION" in
   "region": "${OCI_REGION}",
   "node_pool_image_id": "${OKE_WORKER_IMAGE_OCID}",
   "public_ingress_enabled": "false",
+  "postgres_deployment_mode": "managed",
+  "redis_deployment_mode": "managed",
   "private_ingress_enabled": "true"
 }
 JSON

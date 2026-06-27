@@ -5,6 +5,51 @@ cd "$ROOT"
 terraform fmt -check -recursive
 ./scripts/redact-gate.sh
 terraform validate
+(
+  rg -q 'variable "postgres_deployment_mode"' variables.tf &&
+  rg -q 'variable "redis_deployment_mode"' variables.tf &&
+  rg -q 'postgres_deployment_mode' schema.yaml &&
+  rg -q 'redis_deployment_mode' schema.yaml &&
+  rg -q 'count *= var.postgres_deployment_mode' main.tf &&
+  rg -q 'count *= var.redis_deployment_mode' main.tf &&
+  rg -q 'deploy *= var.postgres_deployment_mode == "oke"' modules/langfuse/main.tf &&
+  rg -q 'deploy *= var.redis_deployment_mode == "oke"' modules/langfuse/main.tf
+) || {
+  echo "data service deployment-mode contract is incomplete" >&2
+  exit 1
+}
+if ! rg -q 'langfuse.nextauth.secret.value' modules/langfuse/main.tf || \
+   ! rg -q 'langfuse.salt.value' modules/langfuse/main.tf; then
+  echo "Langfuse chart secrets must use the supported .value fields" >&2
+  exit 1
+fi
+(
+  rg -q 'resource "random_password" "postgres"' modules/langfuse/main.tf &&
+  rg -q 'resource "random_password" "redis"' modules/langfuse/main.tf &&
+  rg -q 'postgresql.auth.password' modules/langfuse/main.tf &&
+  rg -q 'redis.auth.password' modules/langfuse/main.tf
+) || {
+  echo "in-cluster data services must receive chart passwords through sensitive settings" >&2
+  exit 1
+}
+if rg -n 'postgres_admin|redis_password|DATABASE_URL|REDIS_URL' outputs.tf; then
+  echo "outputs must not expose data service credentials" >&2
+  exit 1
+fi
+(
+  rg -Fq 's3 = {' modules/langfuse/main.tf &&
+  rg -Fq 'eventUpload = {' modules/langfuse/main.tf &&
+  rg -Fq 'batchExport = {' modules/langfuse/main.tf &&
+  rg -Fq 'mediaUpload = {' modules/langfuse/main.tf
+) || {
+  echo "Object Storage upload buckets must use supported chart values" >&2
+  exit 1
+}
+if ! rg -q 'postgres_deployment_mode.*"managed"' dist/orm-variables.template.json || \
+   ! rg -q 'redis_deployment_mode.*"managed"' dist/orm-variables.template.json; then
+  echo "ORM variables template does not preserve managed data services as the default" >&2
+  exit 1
+fi
 ( cd examples/private && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
 ( cd examples/public-edge && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
 FORBIDDEN_NAMES="langfuse-""cap|langfuse-public-""edge|oci_context.py use ""cap"

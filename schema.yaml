@@ -22,9 +22,12 @@ variableGroups:
   - title: "Data Services"
     variables:
       - postgres_shape
+      - postgres_deployment_mode
       - postgres_instance_count
       - postgres_storage_gb
       - redis_node_count
+      - redis_deployment_mode
+      - redis_oke_storage_gb
       - redis_node_memory_gb
       - redis_cluster_mode
 
@@ -94,6 +97,15 @@ variables:
     minimum: 50
     maximum: 32768
 
+  postgres_deployment_mode:
+    title: "PostgreSQL Deployment"
+    type: enum
+    default: "managed"
+    enum:
+      - "managed"
+      - "oke"
+    description: "Choose oke when OCI Database with PostgreSQL has no capacity in the selected compartment or region."
+
   postgres_shape:
     title: "PostgreSQL Shape"
     type: string
@@ -126,6 +138,22 @@ variables:
     default: 16
     minimum: 1
     maximum: 500
+
+  redis_deployment_mode:
+    title: "Redis Deployment"
+    type: enum
+    default: "managed"
+    enum:
+      - "managed"
+      - "oke"
+    description: "Choose oke when OCI Cache has no capacity in the selected compartment or region."
+  redis_oke_storage_gb:
+    title: "In-Cluster Redis Storage (GB)"
+    type: integer
+    default: 32
+    minimum: 8
+    maximum: 32768
+    description: "Used only when Redis Deployment is oke."
 
   redis_cluster_mode:
     title: "Redis Cluster Mode"

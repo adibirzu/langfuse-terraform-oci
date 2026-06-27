@@ -82,6 +82,16 @@ variable "postgres_db_name" {
   type    = string
   default = "langfuse"
 }
+variable "postgres_deployment_mode" {
+  type        = string
+  default     = "managed"
+  description = "Deploy PostgreSQL as an OCI managed service or as a persistent Langfuse Helm subchart on OKE."
+  validation {
+    condition     = contains(["managed", "oke"], var.postgres_deployment_mode)
+    error_message = "postgres_deployment_mode must be managed or oke."
+  }
+}
+
 variable "redis_node_count" {
   type    = number
   default = 3
@@ -93,6 +103,20 @@ variable "redis_node_memory_gb" {
 variable "redis_cluster_mode" {
   type    = bool
   default = true
+}
+variable "redis_deployment_mode" {
+  type        = string
+  default     = "managed"
+  description = "Deploy Redis as OCI Cache or as a persistent Langfuse Valkey subchart on OKE."
+  validation {
+    condition     = contains(["managed", "oke"], var.redis_deployment_mode)
+    error_message = "redis_deployment_mode must be managed or oke."
+  }
+}
+variable "redis_oke_storage_gb" {
+  type        = number
+  default     = 32
+  description = "Persistent volume size for the in-cluster Valkey deployment."
 }
 variable "clickhouse_mode" {
   type    = string

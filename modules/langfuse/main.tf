@@ -11,6 +11,18 @@ resource "random_password" "salt" {
   special = false
 }
 
+resource "random_password" "postgres" {
+  count   = var.postgres_deployment_mode == "oke" ? 1 : 0
+  length  = 32
+  special = false
+}
+
+resource "random_password" "redis" {
+  count   = var.redis_deployment_mode == "oke" ? 1 : 0
+  length  = 32
+  special = false
+}
+
 locals {
   base_values = {
     langfuse = {
@@ -18,9 +30,39 @@ locals {
       worker   = { replicas = var.worker_replicas }
       nextauth = { url = var.private_ingress_enabled ? "http://langfuse-web.${var.namespace}.svc.cluster.local:3000" : var.langfuse_domain }
     }
-    postgresql = { deploy = false }
-    redis      = { deploy = false }
-    minio      = { deploy = false }
+    postgresql = {
+      deploy = var.postgres_deployment_mode == "oke"
+      host   = var.postgres_deployment_mode == "managed" ? var.postgres_host : ""
+      auth = {
+        database = var.postgres_db_name
+      }
+      primary = {
+        persistence = { size = "${var.postgres_storage_gb}Gi" }
+      }
+    }
+    redis = {
+      deploy = var.redis_deployment_mode == "oke"
+      host   = var.redis_deployment_mode == "managed" ? var.redis_host : ""
+      primary = {
+        persistence = { size = "${var.redis_oke_storage_gb}Gi" }
+      }
+    }
+    s3 = {
+      deploy = false
+      bucket = var.object_bucket_name
+      eventUpload = {
+        bucket = var.object_bucket_name
+        prefix = "events/"
+      }
+      batchExport = {
+        bucket = var.object_bucket_name
+        prefix = "exports/"
+      }
+      mediaUpload = {
+        bucket = var.object_bucket_name
+        prefix = "media/"
+      }
+    }
     clickhouse = {
       deploy       = var.clickhouse_mode == "oke"
       replicas     = var.clickhouse_replicas
@@ -29,9 +71,6 @@ locals {
     }
     extraEnv = merge({
       TELEMETRY_ENABLED               = "false"
-      DATABASE_HOST                   = var.postgres_host
-      DATABASE_NAME                   = var.postgres_db_name
-      REDIS_HOST                      = var.redis_host
       S3_BUCKET_NAME                  = var.object_bucket_name
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET = var.object_bucket_name
       LANGFUSE_S3_MEDIA_UPLOAD_BUCKET = var.object_bucket_name
@@ -46,14 +85,28 @@ resource "helm_release" "langfuse" {
   version    = var.helm_chart_version
   namespace  = kubernetes_namespace_v1.this.metadata[0].name
   values     = [yamlencode(local.base_values)]
-  set_sensitive = [
-    {
-      name  = "langfuse.nextauth.secret"
-      value = random_password.nextauth.result
-    },
-    {
-      name  = "langfuse.salt"
-      value = random_password.salt.result
-    }
-  ]
+  set_sensitive = concat(
+    [
+      {
+        name  = "langfuse.nextauth.secret.value"
+        value = random_password.nextauth.result
+      },
+      {
+        name  = "langfuse.salt.value"
+        value = random_password.salt.result
+      }
+    ],
+    var.postgres_deployment_mode == "oke" ? [
+      {
+        name  = "postgresql.auth.password"
+        value = random_password.postgres[0].result
+      }
+    ] : [],
+    var.redis_deployment_mode == "oke" ? [
+      {
+        name  = "redis.auth.password"
+        value = random_password.redis[0].result
+      }
+    ] : [],
+  )
 }

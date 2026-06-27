@@ -18,6 +18,21 @@ terraform validate
 ./tests/end-to-end-local.sh
 ```
 
+## Data-Service Placement
+
+`postgres_deployment_mode` and `redis_deployment_mode` each accept `managed` (the default) or `oke`. Select `managed` to create OCI Database with PostgreSQL and OCI Cache. Select `oke` to run the corresponding persistent PostgreSQL or Valkey dependency in the same private OKE cluster as Langfuse. The in-cluster option uses the upstream Helm chart's generated Kubernetes secrets; it does not add passwords, endpoints, or credentials to the stack form, outputs, templates, or documentation.
+
+OCI Resource Manager cannot safely switch deployment architecture from a service-limit response at apply time. Before applying a managed configuration, check the capacity for the selected compartment and region. If a managed service has no available capacity, select `oke` for that service in the stack form before creating the reviewed plan. PostgreSQL and Redis can be selected independently.
+
+```hcl
+postgres_deployment_mode = "oke"
+redis_deployment_mode    = "oke"
+```
+
+The `postgres_storage_gb` value is used for either managed PostgreSQL storage or the in-cluster PostgreSQL persistent volume. `redis_oke_storage_gb` is used only for in-cluster Redis. `redis_node_count`, `redis_node_memory_gb`, and `redis_cluster_mode` apply only to OCI Cache. The bundled Redis option is a single persistent Valkey deployment, not an OCI Cache cluster replacement.
+
+Use in-cluster dependencies only when their availability and recovery trade-offs fit the environment. Their PVCs stay private and are deleted only according to the OKE storage class reclaim policy and the Helm release lifecycle.
+
 ## Deploy With OCI Resource Manager Stack
 
 Use OCI Resource Manager for shared environments so Terraform state stays in OCI instead of local files.

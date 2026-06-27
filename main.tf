@@ -14,6 +14,7 @@ module "network" {
 }
 
 module "vault" {
+  count          = var.postgres_deployment_mode == "managed" ? 1 : 0
   source         = "./modules/vault"
   compartment_id = var.compartment_id
   project_name   = var.project_name
@@ -31,6 +32,7 @@ module "object_storage" {
 }
 
 module "postgres" {
+  count          = var.postgres_deployment_mode == "managed" ? 1 : 0
   source         = "./modules/postgres"
   compartment_id = var.compartment_id
   project_name   = var.project_name
@@ -40,13 +42,14 @@ module "postgres" {
   instance_count = var.postgres_instance_count
   storage_gb     = var.postgres_storage_gb
   db_name        = var.postgres_db_name
-  vault_id       = module.vault.vault_id
-  key_id         = module.vault.key_id
+  vault_id       = one(module.vault[*].vault_id)
+  key_id         = one(module.vault[*].key_id)
   freeform_tags  = local.tags
   defined_tags   = var.defined_tags
 }
 
 module "cache" {
+  count          = var.redis_deployment_mode == "managed" ? 1 : 0
   source         = "./modules/cache"
   compartment_id = var.compartment_id
   project_name   = var.project_name
@@ -77,22 +80,26 @@ module "oke" {
 }
 
 module "langfuse" {
-  source                  = "./modules/langfuse"
-  project_name            = var.project_name
-  namespace               = "langfuse"
-  helm_chart_version      = var.helm_chart_version
-  langfuse_replicas       = var.langfuse_replicas
-  worker_replicas         = var.worker_replicas
-  clickhouse_mode         = var.clickhouse_mode
-  clickhouse_storage_gb   = var.clickhouse_storage_gb
-  clickhouse_replicas     = var.clickhouse_replicas
-  private_ingress_enabled = var.private_ingress_enabled
-  langfuse_domain         = var.langfuse_domain
-  postgres_host           = module.postgres.private_endpoint
-  postgres_db_name        = var.postgres_db_name
-  redis_host              = module.cache.private_endpoint
-  object_bucket_name      = module.object_storage.bucket_name
-  additional_env          = var.additional_env
+  source                   = "./modules/langfuse"
+  project_name             = var.project_name
+  namespace                = "langfuse"
+  helm_chart_version       = var.helm_chart_version
+  langfuse_replicas        = var.langfuse_replicas
+  worker_replicas          = var.worker_replicas
+  clickhouse_mode          = var.clickhouse_mode
+  clickhouse_storage_gb    = var.clickhouse_storage_gb
+  clickhouse_replicas      = var.clickhouse_replicas
+  private_ingress_enabled  = var.private_ingress_enabled
+  langfuse_domain          = var.langfuse_domain
+  postgres_deployment_mode = var.postgres_deployment_mode
+  postgres_host            = one(module.postgres[*].private_endpoint)
+  postgres_db_name         = var.postgres_db_name
+  postgres_storage_gb      = var.postgres_storage_gb
+  redis_deployment_mode    = var.redis_deployment_mode
+  redis_host               = one(module.cache[*].private_endpoint)
+  redis_oke_storage_gb     = var.redis_oke_storage_gb
+  object_bucket_name       = module.object_storage.bucket_name
+  additional_env           = var.additional_env
 }
 
 module "edge" {
