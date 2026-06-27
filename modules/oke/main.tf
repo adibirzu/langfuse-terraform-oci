@@ -7,10 +7,6 @@ data "oci_containerengine_node_pool_option" "this" {
   compartment_id      = var.compartment_id
 }
 
-data "oci_identity_availability_domains" "this" {
-  compartment_id = var.compartment_id
-}
-
 locals {
   default_kubernetes_versions = reverse(sort(data.oci_containerengine_cluster_option.this.kubernetes_versions))
   compatible_kubernetes_versions = [
@@ -86,7 +82,7 @@ resource "oci_containerengine_node_pool" "pool" {
   node_config_details {
     size = each.value.min
     placement_configs {
-      availability_domain = data.oci_identity_availability_domains.this.availability_domains[0].name
+      availability_domain = var.availability_domain
       subnet_id           = var.subnet_id
     }
     nsg_ids = var.nsg_ids

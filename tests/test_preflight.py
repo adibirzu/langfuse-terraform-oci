@@ -105,6 +105,14 @@ def test_oci_runner_converts_cli_failure_to_a_safe_preflight_error(monkeypatch):
         preflight._run_oci("oci", ["iam", "region-subscription", "list"])
 
 
+@pytest.mark.parametrize("value", ["", "null"])
+def test_availability_domain_requires_a_real_value(monkeypatch, value):
+    monkeypatch.setattr(preflight, "_run_oci", lambda *_: value)
+
+    with pytest.raises(preflight.PreflightError, match="No availability domain"):
+        preflight.read_availability_domain("oci", "compartment-placeholder")
+
+
 def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
     capacities = {
         ("container-engine", "enhanced-cluster-count"): 1,
@@ -113,6 +121,7 @@ def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
         ("redis", "redis-memory-gb"): 16,
     }
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(
         preflight,
         "read_available_capacity",
@@ -130,11 +139,13 @@ def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
         "postgres_deployment_mode": "managed",
         "redis_deployment_mode": "managed",
     }
+    assert report["availability_domain"] == "AD-EXAMPLE"
     assert len(report["checks"]) == 4
 
 
 def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatch):
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
 
     with pytest.raises(preflight.PreflightError, match="container-engine/enhanced-cluster-count"):
@@ -143,6 +154,7 @@ def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatc
 
 def test_inspect_rejects_explicit_managed_postgres_without_capacity(monkeypatch):
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
 
     with pytest.raises(preflight.PreflightError, match="postgresql/dbsystem-count"):
@@ -160,7 +172,7 @@ def test_main_writes_concrete_modes_only_after_success(monkeypatch, tmp_path):
     monkeypatch.setattr(
         preflight,
         "inspect",
-        lambda *_: {"target": "oke", "checks": [], "resolved_modes": {
+        lambda *_: {"target": "oke", "availability_domain": "AD-EXAMPLE", "checks": [], "resolved_modes": {
             "postgres_deployment_mode": "oke", "redis_deployment_mode": "managed"
         }},
     )
@@ -171,4 +183,6 @@ def test_main_writes_concrete_modes_only_after_success(monkeypatch, tmp_path):
     )
 
     assert preflight.main() == 0
-    assert json.loads(variables.read_text())["postgres_deployment_mode"] == "oke"
+    resolved = json.loads(variables.read_text())
+    assert resolved["postgres_deployment_mode"] == "oke"
+    assert resolved["node_pool_availability_domain"] == "AD-EXAMPLE"

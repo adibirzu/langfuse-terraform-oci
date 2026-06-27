@@ -88,9 +88,10 @@ Resource Manager private endpoints provide the required private-resource path;
 create and validate that endpoint before running the application stage. See
 [OCI private endpoints](https://docs.oracle.com/iaas/Content/ResourceManager/Tasks/private-endpoints.htm).
 
-The OKE module discovers real availability-domain names, uses explicit Flex OCPU
-and memory settings, creates a service gateway for OCI services, and restricts
-data-tier ingress to the OKE subnet.
+Preflight discovers a real availability-domain name and writes it into the
+runtime variables. The OKE module uses explicit Flex OCPU and memory settings,
+creates a service gateway for OCI services, and restricts data-tier ingress to
+the OKE subnet.
 
 The infrastructure stage deliberately defaults `deploy_helm_from_terraform` to
 `false`; that prevents Resource Manager from attempting to reach a private

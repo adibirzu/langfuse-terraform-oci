@@ -56,7 +56,11 @@ fi
   exit 1
 }
 (
-  rg -q 'oci_identity_availability_domains' modules/oke/main.tf &&
+  rg -q 'node_pool_availability_domain' variables.tf &&
+  rg -q 'availability_domain = var.availability_domain' modules/oke/main.tf &&
+  rg -q '"availability-domain"' scripts/preflight.py &&
+  rg -q '"list"' scripts/preflight.py &&
+  rg -q 'node_pool_availability_domain.*report\["availability_domain"\]' scripts/preflight.py &&
   ! rg -q 'availability_domain = "AD-1"' modules/oke/main.tf &&
   rg -q 'node_shape_config' modules/oke/main.tf &&
   rg -q 'oci_core_service_gateway' modules/network/main.tf &&

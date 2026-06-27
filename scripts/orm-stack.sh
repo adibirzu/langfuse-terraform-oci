@@ -56,6 +56,7 @@ case "$ACTION" in
   "compartment_id": "${COMPARTMENT_OCID}",
   "region": "${OCI_REGION}",
   "node_pool_image_id": "${OKE_WORKER_IMAGE_OCID}",
+  "node_pool_availability_domain": "",
   "public_ingress_enabled": "false",
   "postgres_deployment_mode": "auto",
   "redis_deployment_mode": "auto",

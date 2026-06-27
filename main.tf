@@ -66,6 +66,7 @@ module "oke" {
   source              = "./modules/oke"
   compartment_id      = var.compartment_id
   project_name        = var.project_name
+  availability_domain = var.node_pool_availability_domain
   kubernetes_version  = var.kubernetes_version
   vcn_id              = module.network.vcn_id
   subnet_id           = module.network.oke_subnet_id

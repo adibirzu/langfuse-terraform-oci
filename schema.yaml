@@ -15,6 +15,7 @@ variableGroups:
     variables:
       - kubernetes_version
       - node_pool_shape
+      - node_pool_availability_domain
       - node_pool_ocpus
       - node_pool_memory_gb
       - node_pool_min
@@ -78,6 +79,12 @@ variables:
     title: "OKE Node Shape"
     type: oci:core:instanceshape:name
     default: "VM.Standard.E4.Flex"
+
+  node_pool_availability_domain:
+    title: "OKE Worker Availability Domain"
+    type: string
+    required: true
+    description: "Use the availability-domain name emitted by preflight."
 
   node_pool_ocpus:
     title: "OKE Worker OCPUs"

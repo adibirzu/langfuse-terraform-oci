@@ -48,6 +48,11 @@ variable "node_pool_shape" {
   type    = string
   default = "VM.Standard.E4.Flex"
 }
+variable "node_pool_availability_domain" {
+  type        = string
+  default     = ""
+  description = "Availability-domain name selected by preflight for OKE worker nodes."
+}
 variable "node_pool_ocpus" {
   type    = number
   default = 2

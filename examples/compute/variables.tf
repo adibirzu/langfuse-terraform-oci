@@ -1,4 +1,5 @@
 variable "project_name" { type = string }
+variable "availability_domain" { type = string }
 variable "compartment_id" {
   type      = string
   sensitive = true

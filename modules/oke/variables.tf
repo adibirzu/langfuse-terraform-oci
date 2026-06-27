@@ -5,6 +5,7 @@ variable "compartment_id" {
 variable "project_name" {
   type = string
 }
+variable "availability_domain" { type = string }
 variable "kubernetes_version" { type = string }
 variable "vcn_id" { type = string }
 variable "subnet_id" { type = string }

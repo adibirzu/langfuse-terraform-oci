@@ -126,6 +126,25 @@ def verify_identity(oci_bin: str) -> None:
     )
 
 
+def read_availability_domain(oci_bin: str, compartment_id: str) -> str:
+    value = _run_oci(
+        oci_bin,
+        [
+            "iam",
+            "availability-domain",
+            "list",
+            "--compartment-id",
+            compartment_id,
+            "--query",
+            "data[0].name",
+            "--raw-output",
+        ],
+    )
+    if not value or value == "null":
+        raise PreflightError("No availability domain is available in the target tenancy.")
+    return value
+
+
 def _integer(values: dict[str, Any], key: str, default: int) -> int:
     value = values.get(key, default)
     try:
@@ -144,6 +163,7 @@ def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: s
         raise PreflightError("A concrete runtime compartment ID is required for preflight.")
 
     verify_identity(oci_bin)
+    availability_domain = read_availability_domain(oci_bin, compartment_id)
     checks: list[dict[str, Any]] = []
 
     def capacity(service: str, limit: str, required: int) -> float:
@@ -205,7 +225,12 @@ def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: s
         redis_nodes_required=redis_nodes,
         redis_memory_required=redis_memory,
     )
-    return {"target": target, "checks": checks, "resolved_modes": modes}
+    return {
+        "target": target,
+        "availability_domain": availability_domain,
+        "checks": checks,
+        "resolved_modes": modes,
+    }
 
 
 def main() -> int:
@@ -222,6 +247,8 @@ def main() -> int:
         report = inspect(values, args.compartment_id, args.target, args.oci_bin)
         if args.resolve_data_services:
             values.update(report["resolved_modes"])
+            if args.target == "oke":
+                values["node_pool_availability_domain"] = report["availability_domain"]
             args.variables.write_text(json.dumps(values, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         output = json.dumps(report, indent=2, sort_keys=True)
         if args.report:
