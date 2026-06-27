@@ -24,6 +24,8 @@ Use OCI Resource Manager for shared environments so Terraform state stays in OCI
 
 The button at the top opens OCI Resource Manager with this repository's public `main` branch archive as the stack configuration source. Fill the stack variables in the OCI Console from your runtime context only; do not paste committed `*.tfvars`, secrets, kubeconfigs, HMAC keys, Langfuse keys, private IPs, or raw tenant topology into docs or issues.
 
+When the stack is packaged with `schema.yaml`, OCI Resource Manager injects the selected compartment and region directly into `compartment_id` and `region` on the variables page. `node_pool_image_id` can be left empty because the stack auto-selects the default OKE worker image for the chosen region and Kubernetes version.
+
 1. Bind and preflight the target OCI context from your OCI operations workspace. Export only variables, for example:
 
 ```bash

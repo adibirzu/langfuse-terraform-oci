@@ -1,0 +1,205 @@
+title: "Langfuse on OCI"
+description: "Deploy a private-by-default Langfuse stack on OCI with OKE, PostgreSQL, Redis, Object Storage, Vault, and observability."
+schemaVersion: 1.1.0
+version: "1.0.0"
+locale: "en"
+
+variableGroups:
+  - title: "General"
+    variables:
+      - compartment_id
+      - region
+      - project_name
+
+  - title: "Platform"
+    variables:
+      - kubernetes_version
+      - node_pool_shape
+      - node_pool_min
+      - node_pool_max
+      - node_boot_volume_gb
+
+  - title: "Data Services"
+    variables:
+      - postgres_shape
+      - postgres_instance_count
+      - postgres_storage_gb
+      - redis_node_count
+      - redis_node_memory_gb
+      - redis_cluster_mode
+
+  - title: "Langfuse"
+    variables:
+      - langfuse_replicas
+      - worker_replicas
+      - clickhouse_mode
+      - clickhouse_replicas
+      - clickhouse_storage_gb
+
+  - title: "Ingress"
+    variables:
+      - private_ingress_enabled
+      - public_ingress_enabled
+      - langfuse_domain
+      - public_allowed_cidrs
+      - enable_waf
+      - enable_oidc
+
+variables:
+  compartment_id:
+    title: "Compartment"
+    type: oci:identity:compartment:id
+    required: true
+
+  region:
+    title: "Region"
+    type: oci:identity:region:name
+    required: true
+
+  project_name:
+    title: "Project Name"
+    type: string
+    default: "langfuse-oci"
+    required: true
+
+  kubernetes_version:
+    title: "OKE Kubernetes Version"
+    type: string
+    default: ""
+    description: "Leave blank to use the latest OKE version available in the selected region."
+
+  node_pool_shape:
+    title: "OKE Node Shape"
+    type: oci:core:instanceshape:name
+    default: "VM.Standard.E4.Flex"
+
+  node_pool_min:
+    title: "Langfuse Node Pool Minimum"
+    type: integer
+    default: 1
+    minimum: 1
+    maximum: 10
+
+  node_pool_max:
+    title: "Langfuse Node Pool Maximum"
+    type: integer
+    default: 3
+    minimum: 1
+    maximum: 20
+
+  node_boot_volume_gb:
+    title: "OKE Node Boot Volume (GB)"
+    type: integer
+    default: 100
+    minimum: 50
+    maximum: 32768
+
+  postgres_shape:
+    title: "PostgreSQL Shape"
+    type: string
+    default: "PostgreSQL.VM.Standard.E4.Flex.2.32GB"
+
+  postgres_instance_count:
+    title: "PostgreSQL Instance Count"
+    type: integer
+    default: 1
+    minimum: 1
+    maximum: 3
+
+  postgres_storage_gb:
+    title: "PostgreSQL Storage (GB)"
+    type: integer
+    default: 256
+    minimum: 50
+    maximum: 32768
+
+  redis_node_count:
+    title: "Redis Node Count"
+    type: integer
+    default: 3
+    minimum: 1
+    maximum: 30
+
+  redis_node_memory_gb:
+    title: "Redis Node Memory (GB)"
+    type: integer
+    default: 16
+    minimum: 1
+    maximum: 500
+
+  redis_cluster_mode:
+    title: "Redis Cluster Mode"
+    type: boolean
+    default: true
+
+  langfuse_replicas:
+    title: "Langfuse Web Replicas"
+    type: integer
+    default: 2
+    minimum: 1
+    maximum: 20
+
+  worker_replicas:
+    title: "Langfuse Worker Replicas"
+    type: integer
+    default: 2
+    minimum: 1
+    maximum: 20
+
+  clickhouse_mode:
+    title: "ClickHouse Mode"
+    type: enum
+    default: "oke"
+    enum:
+      - "oke"
+      - "external"
+
+  clickhouse_replicas:
+    title: "ClickHouse Replicas"
+    type: integer
+    default: 1
+    minimum: 1
+    maximum: 10
+
+  clickhouse_storage_gb:
+    title: "ClickHouse Storage (GB)"
+    type: integer
+    default: 512
+    minimum: 50
+    maximum: 32768
+
+  private_ingress_enabled:
+    title: "Enable Private Ingress"
+    type: boolean
+    default: true
+
+  public_ingress_enabled:
+    title: "Enable Public Ingress"
+    type: boolean
+    default: false
+
+  langfuse_domain:
+    title: "Public Langfuse Domain"
+    type: string
+    default: ""
+    visible: public_ingress_enabled
+
+  public_allowed_cidrs:
+    title: "Public Allowed CIDRs"
+    type: array
+    items:
+      type: string
+    default: []
+    visible: public_ingress_enabled
+
+  enable_waf:
+    title: "Enable WAF"
+    type: boolean
+    default: true
+    visible: public_ingress_enabled
+
+  enable_oidc:
+    title: "Enable OIDC"
+    type: boolean
+    default: true
+    visible: public_ingress_enabled

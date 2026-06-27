@@ -9,7 +9,7 @@ TERRAFORM_VERSION="${ORM_TERRAFORM_VERSION:-1.5.x}"
 EXECUTE="${OCI_ORM_EXECUTE:-false}"
 
 redact_line() {
-  sed -E 's/ocid1\.[A-Za-z0-9._-]+/<OCID>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/(sk|pk|isk)_[A-Za-z0-9_-]+/<KEY>/g'
+  sed -E 's/ocid1\.[A-Za-z0-9._-]+/<OCID>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<EMAIL>/g; s/(sk|pk|isk)_[A-Za-z0-9_-]+/<KEY>/g'
 }
 
 stack_tags_json() {

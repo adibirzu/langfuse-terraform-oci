@@ -24,6 +24,6 @@ variable "defined_tags" {
 
 variable "node_pool_image_id" {
   type        = string
-  default     = null
-  description = "OKE worker image OCID. Required by the OCI provider for node pools."
+  default     = ""
+  description = "OKE worker image OCID. Leave empty to auto-select the default OKE image."
 }

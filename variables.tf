@@ -42,7 +42,7 @@ variable "smoke_vm_subnet_cidr" {
 }
 variable "kubernetes_version" {
   type    = string
-  default = "v1.31.1"
+  default = ""
 }
 variable "node_pool_shape" {
   type    = string
@@ -63,8 +63,8 @@ variable "node_boot_volume_gb" {
 
 variable "node_pool_image_id" {
   type        = string
-  default     = null
-  description = "OKE worker image OCID. Set from the target region during Resource Manager plan review."
+  default     = ""
+  description = "OKE worker image OCID. Leave empty to use the default OKE image for the selected region and Kubernetes version."
 }
 variable "postgres_shape" {
   type    = string

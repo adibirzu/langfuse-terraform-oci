@@ -18,6 +18,10 @@ if rg -n '(^|/)\.terraform/|\.tfstate|\.tfvars|\.zip$' /tmp/langfuse-orm-zip-lis
   echo "package contains local state, tfvars, provider cache, or nested zip" >&2
   exit 1
 fi
+if ! rg -n '^schema\.yaml$' /tmp/langfuse-orm-zip-list.txt >/dev/null; then
+  echo "package is missing schema.yaml for OCI Resource Manager typed variables" >&2
+  exit 1
+fi
 if rg -n 'private-cap|cap-test-runbook' /tmp/langfuse-orm-zip-list.txt; then
   echo "package contains stale cap-specific paths that are no longer present in the repo" >&2
   exit 1

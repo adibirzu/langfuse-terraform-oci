@@ -1,6 +1,23 @@
+data "oci_containerengine_cluster_option" "this" {
+  cluster_option_id = "all"
+}
+
+data "oci_containerengine_node_pool_option" "this" {
+  node_pool_option_id = "all"
+  compartment_id      = var.compartment_id
+}
+
+locals {
+  kubernetes_version = var.kubernetes_version != "" ? var.kubernetes_version : element(
+    sort(data.oci_containerengine_cluster_option.this.kubernetes_versions),
+    length(data.oci_containerengine_cluster_option.this.kubernetes_versions) - 1
+  )
+  node_pool_image_id = var.node_pool_image_id != "" ? var.node_pool_image_id : data.oci_containerengine_node_pool_option.this.sources[0].image_id
+}
+
 resource "oci_containerengine_cluster" "this" {
   compartment_id     = var.compartment_id
-  kubernetes_version = var.kubernetes_version
+  kubernetes_version = local.kubernetes_version
   name               = "${var.project_name}-oke"
   vcn_id             = var.vcn_id
   type               = "ENHANCED_CLUSTER"
@@ -32,7 +49,7 @@ resource "oci_containerengine_node_pool" "pool" {
   for_each           = local.pools
   cluster_id         = oci_containerengine_cluster.this.id
   compartment_id     = var.compartment_id
-  kubernetes_version = var.kubernetes_version
+  kubernetes_version = local.kubernetes_version
   name               = "${var.project_name}-${each.key}"
   node_shape         = var.node_pool_shape
   node_config_details {
@@ -46,7 +63,7 @@ resource "oci_containerengine_node_pool" "pool" {
   node_source_details {
     source_type             = "IMAGE"
     boot_volume_size_in_gbs = var.node_boot_volume_gb
-    image_id                = var.node_pool_image_id
+    image_id                = local.node_pool_image_id
   }
   initial_node_labels {
     key   = "workload"
