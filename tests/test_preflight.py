@@ -141,6 +141,19 @@ def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatc
         preflight.inspect({}, "compartment-placeholder", "oke", "oci")
 
 
+def test_inspect_rejects_explicit_managed_postgres_without_capacity(monkeypatch):
+    monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
+
+    with pytest.raises(preflight.PreflightError, match="postgresql/dbsystem-count"):
+        preflight.inspect(
+            {"postgres_deployment_mode": "managed", "redis_deployment_mode": "oke"},
+            "compartment-placeholder",
+            "compute",
+            "oci",
+        )
+
+
 def test_main_writes_concrete_modes_only_after_success(monkeypatch, tmp_path):
     variables = tmp_path / "variables.json"
     variables.write_text(json.dumps({"postgres_deployment_mode": "auto", "redis_deployment_mode": "auto"}))

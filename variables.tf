@@ -48,6 +48,22 @@ variable "node_pool_shape" {
   type    = string
   default = "VM.Standard.E4.Flex"
 }
+variable "node_pool_ocpus" {
+  type    = number
+  default = 2
+  validation {
+    condition     = var.node_pool_ocpus > 0
+    error_message = "node_pool_ocpus must be greater than zero."
+  }
+}
+variable "node_pool_memory_gb" {
+  type    = number
+  default = 16
+  validation {
+    condition     = var.node_pool_memory_gb > 0
+    error_message = "node_pool_memory_gb must be greater than zero."
+  }
+}
 variable "node_pool_min" {
   type    = number
   default = 1
@@ -102,7 +118,7 @@ variable "redis_node_memory_gb" {
 }
 variable "redis_cluster_mode" {
   type    = bool
-  default = true
+  default = false
 }
 variable "redis_deployment_mode" {
   type        = string
@@ -142,6 +158,11 @@ variable "langfuse_domain" {
 variable "helm_chart_version" {
   type    = string
   default = "1.5.36"
+}
+variable "deploy_helm_from_terraform" {
+  type        = bool
+  default     = false
+  description = "Set true only from a network path that can reach the private OKE API."
 }
 variable "langfuse_replicas" {
   type    = number

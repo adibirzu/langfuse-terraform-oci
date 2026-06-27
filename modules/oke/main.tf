@@ -7,6 +7,10 @@ data "oci_containerengine_node_pool_option" "this" {
   compartment_id      = var.compartment_id
 }
 
+data "oci_identity_availability_domains" "this" {
+  compartment_id = var.compartment_id
+}
+
 locals {
   default_kubernetes_versions = reverse(sort(data.oci_containerengine_cluster_option.this.kubernetes_versions))
   compatible_kubernetes_versions = [
@@ -50,16 +54,30 @@ resource "oci_containerengine_cluster" "this" {
   defined_tags  = var.defined_tags
 }
 
+# Maps the Langfuse namespace to the workload compartment. A tenancy-scoped IAM
+# policy is still required and is deliberately supplied by the tenancy owner.
+resource "oci_containerengine_cluster_workload_mapping" "langfuse" {
+  cluster_id            = oci_containerengine_cluster.this.id
+  namespace             = var.langfuse_namespace
+  mapped_compartment_id = var.compartment_id
+  freeform_tags         = var.freeform_tags
+  defined_tags          = var.defined_tags
+}
+
 locals {
   pools = {
     system     = { min = 1, max = 2, label = "system" }
     langfuse   = { min = var.node_pool_min, max = var.node_pool_max, label = "langfuse" }
     clickhouse = { min = 1, max = 2, label = "clickhouse" }
   }
+  enabled_pools = {
+    for name, pool in local.pools : name => pool
+    if name != "clickhouse" || var.clickhouse_enabled
+  }
 }
 
 resource "oci_containerengine_node_pool" "pool" {
-  for_each           = local.pools
+  for_each           = local.enabled_pools
   cluster_id         = oci_containerengine_cluster.this.id
   compartment_id     = var.compartment_id
   kubernetes_version = local.kubernetes_version
@@ -68,10 +86,14 @@ resource "oci_containerengine_node_pool" "pool" {
   node_config_details {
     size = each.value.min
     placement_configs {
-      availability_domain = "AD-1"
+      availability_domain = data.oci_identity_availability_domains.this.availability_domains[0].name
       subnet_id           = var.subnet_id
     }
     nsg_ids = var.nsg_ids
+  }
+  node_shape_config {
+    ocpus         = var.node_pool_ocpus
+    memory_in_gbs = var.node_pool_memory_gb
   }
   node_source_details {
     source_type             = "IMAGE"

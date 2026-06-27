@@ -71,10 +71,14 @@ module "oke" {
   subnet_id           = module.network.oke_subnet_id
   nsg_ids             = [module.network.oke_nsg_id]
   node_pool_shape     = var.node_pool_shape
+  node_pool_ocpus     = var.node_pool_ocpus
+  node_pool_memory_gb = var.node_pool_memory_gb
   node_pool_min       = var.node_pool_min
   node_pool_max       = var.node_pool_max
   node_boot_volume_gb = var.node_boot_volume_gb
   node_pool_image_id  = var.node_pool_image_id
+  clickhouse_enabled  = var.clickhouse_mode == "oke"
+  langfuse_namespace  = "langfuse"
   freeform_tags       = local.tags
   defined_tags        = var.defined_tags
 }
@@ -83,6 +87,7 @@ module "langfuse" {
   source                   = "./modules/langfuse"
   project_name             = var.project_name
   namespace                = "langfuse"
+  deploy                   = var.deploy_helm_from_terraform
   helm_chart_version       = var.helm_chart_version
   langfuse_replicas        = var.langfuse_replicas
   worker_replicas          = var.worker_replicas
@@ -93,12 +98,15 @@ module "langfuse" {
   langfuse_domain          = var.langfuse_domain
   postgres_deployment_mode = var.postgres_deployment_mode
   postgres_host            = one(module.postgres[*].private_endpoint)
+  postgres_password        = one(module.postgres[*].admin_password)
   postgres_db_name         = var.postgres_db_name
   postgres_storage_gb      = var.postgres_storage_gb
   redis_deployment_mode    = var.redis_deployment_mode
   redis_host               = one(module.cache[*].private_endpoint)
   redis_oke_storage_gb     = var.redis_oke_storage_gb
+  redis_cluster_mode       = var.redis_cluster_mode
   object_bucket_name       = module.object_storage.bucket_name
+  region                   = var.region
   additional_env           = var.additional_env
 }
 

@@ -1,0 +1,30 @@
+#cloud-config
+package_update: true
+packages:
+  - docker
+  - git
+write_files:
+  - path: /opt/langfuse/bootstrap.sh
+    permissions: "0700"
+    owner: root:root
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      install -d -m 0700 /opt/langfuse
+      git clone --depth=1 https://github.com/langfuse/langfuse.git /opt/langfuse/source
+      cd /opt/langfuse/source
+      umask 077
+      cat > .env <<EOF
+      NEXTAUTH_URL=http://localhost:3000
+      NEXTAUTH_SECRET=$$(openssl rand -hex 32)
+      SALT=$$(openssl rand -base64 32)
+      ENCRYPTION_KEY=$$(openssl rand -hex 32)
+      CLICKHOUSE_PASSWORD=$$(openssl rand -base64 32)
+      REDIS_AUTH=$$(openssl rand -base64 32)
+      POSTGRES_PASSWORD=$$(openssl rand -base64 32)
+      MINIO_ROOT_PASSWORD=$$(openssl rand -base64 32)
+      EOF
+      docker compose up --pull always -d
+runcmd:
+  - systemctl enable --now docker
+  - /opt/langfuse/bootstrap.sh

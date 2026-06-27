@@ -6,3 +6,6 @@
 *.zip
 orm-package/
 .DS_Store
+.coverage
+__pycache__/
+*.pyc

@@ -10,9 +10,13 @@ variable "vcn_id" { type = string }
 variable "subnet_id" { type = string }
 variable "nsg_ids" { type = list(string) }
 variable "node_pool_shape" { type = string }
+variable "node_pool_ocpus" { type = number }
+variable "node_pool_memory_gb" { type = number }
 variable "node_pool_min" { type = number }
 variable "node_pool_max" { type = number }
 variable "node_boot_volume_gb" { type = number }
+variable "clickhouse_enabled" { type = bool }
+variable "langfuse_namespace" { type = string }
 variable "freeform_tags" {
   type    = map(string)
   default = {}

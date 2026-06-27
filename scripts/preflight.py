@@ -166,17 +166,17 @@ def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: s
     redis_memory = _integer(values, "redis_node_memory_gb", 16)
     postgres_available = (
         read_available_capacity(oci_bin, compartment_id, "postgresql", "dbsystem-count")
-        if postgres_mode == "auto"
+        if postgres_mode in {"auto", "managed"}
         else None
     )
     redis_nodes_available = (
         read_available_capacity(oci_bin, compartment_id, "redis", "redis-node-count")
-        if redis_mode == "auto"
+        if redis_mode in {"auto", "managed"}
         else None
     )
     redis_memory_available = (
         read_available_capacity(oci_bin, compartment_id, "redis", "redis-memory-gb")
-        if redis_mode == "auto"
+        if redis_mode in {"auto", "managed"}
         else None
     )
     if postgres_available is not None:
@@ -185,6 +185,16 @@ def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: s
         checks.append({"service": "redis", "limit": "redis-node-count", "required": redis_nodes, "available": redis_nodes_available})
     if redis_memory_available is not None:
         checks.append({"service": "redis", "limit": "redis-memory-gb", "required": redis_memory, "available": redis_memory_available})
+
+    if postgres_mode == "managed" and postgres_available is not None and postgres_available < 1:
+        raise PreflightError("Insufficient postgresql/dbsystem-count for managed PostgreSQL.")
+    if redis_mode == "managed" and (
+        redis_nodes_available is None
+        or redis_memory_available is None
+        or redis_nodes_available < redis_nodes
+        or redis_memory_available < redis_memory
+    ):
+        raise PreflightError("Insufficient OCI Cache capacity for managed Redis.")
 
     modes = resolve_data_service_modes(
         postgres_mode=postgres_mode,

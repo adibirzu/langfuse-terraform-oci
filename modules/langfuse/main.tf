@@ -1,4 +1,5 @@
 resource "kubernetes_namespace_v1" "this" {
+  count = var.deploy ? 1 : 0
   metadata { name = var.namespace }
 }
 
@@ -29,11 +30,23 @@ locals {
       web      = { replicas = var.langfuse_replicas }
       worker   = { replicas = var.worker_replicas }
       nextauth = { url = var.private_ingress_enabled ? "http://langfuse-web.${var.namespace}.svc.cluster.local:3000" : var.langfuse_domain }
+      additionalEnv = concat(
+        [
+          { name = "LANGFUSE_USE_OCI_NATIVE_OBJECT_STORAGE", value = "true" },
+          { name = "LANGFUSE_OCI_AUTH_TYPE", value = "workload_identity" },
+          { name = "LANGFUSE_S3_EVENT_UPLOAD_BUCKET", value = var.object_bucket_name },
+          { name = "LANGFUSE_S3_MEDIA_UPLOAD_BUCKET", value = var.object_bucket_name },
+          { name = "LANGFUSE_S3_BATCH_EXPORT_BUCKET", value = var.object_bucket_name },
+          { name = "LANGFUSE_S3_EVENT_UPLOAD_REGION", value = var.region },
+        ],
+        [for name, value in var.additional_env : { name = name, value = value }],
+      )
     }
     postgresql = {
       deploy = var.postgres_deployment_mode == "oke"
       host   = var.postgres_deployment_mode == "managed" ? var.postgres_host : ""
       auth = {
+        username = "langfuse_admin"
         database = var.postgres_db_name
       }
       primary = {
@@ -43,13 +56,20 @@ locals {
     redis = {
       deploy = var.redis_deployment_mode == "oke"
       host   = var.redis_deployment_mode == "managed" ? var.redis_host : ""
+      cluster = {
+        enabled = var.redis_deployment_mode == "managed" && var.redis_cluster_mode
+        nodes   = var.redis_deployment_mode == "managed" && var.redis_cluster_mode ? ["${var.redis_host}:6379"] : []
+      }
       primary = {
         persistence = { size = "${var.redis_oke_storage_gb}Gi" }
       }
     }
     s3 = {
-      deploy = false
-      bucket = var.object_bucket_name
+      deploy         = false
+      bucket         = var.object_bucket_name
+      region         = var.region
+      endpoint       = "https://objectstorage.${var.region}.oraclecloud.com"
+      forcePathStyle = false
       eventUpload = {
         bucket = var.object_bucket_name
         prefix = "events/"
@@ -65,25 +85,20 @@ locals {
     }
     clickhouse = {
       deploy       = var.clickhouse_mode == "oke"
-      replicas     = var.clickhouse_replicas
+      replicaCount = var.clickhouse_replicas
       persistence  = { size = "${var.clickhouse_storage_gb}Gi" }
       nodeSelector = { workload = "clickhouse" }
     }
-    extraEnv = merge({
-      TELEMETRY_ENABLED               = "false"
-      S3_BUCKET_NAME                  = var.object_bucket_name
-      LANGFUSE_S3_EVENT_UPLOAD_BUCKET = var.object_bucket_name
-      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET = var.object_bucket_name
-    }, var.additional_env)
   }
 }
 
 resource "helm_release" "langfuse" {
+  count      = var.deploy ? 1 : 0
   name       = "langfuse"
   repository = "https://langfuse.github.io/langfuse-k8s"
   chart      = "langfuse"
   version    = var.helm_chart_version
-  namespace  = kubernetes_namespace_v1.this.metadata[0].name
+  namespace  = kubernetes_namespace_v1.this[0].metadata[0].name
   values     = [yamlencode(local.base_values)]
   set_sensitive = concat(
     [
@@ -101,7 +116,12 @@ resource "helm_release" "langfuse" {
         name  = "postgresql.auth.password"
         value = random_password.postgres[0].result
       }
-    ] : [],
+      ] : [
+      {
+        name  = "postgresql.auth.password"
+        value = var.postgres_password
+      }
+    ],
     var.redis_deployment_mode == "oke" ? [
       {
         name  = "redis.auth.password"

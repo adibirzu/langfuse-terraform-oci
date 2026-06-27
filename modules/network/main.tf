@@ -17,6 +17,26 @@ resource "oci_core_nat_gateway" "this" {
   defined_tags   = var.defined_tags
 }
 
+data "oci_core_services" "oracle_services" {
+  filter {
+    name   = "name"
+    values = ["All .* Services In Oracle Services Network"]
+    regex  = true
+  }
+}
+
+resource "oci_core_service_gateway" "this" {
+  count          = var.create_network ? 1 : 0
+  compartment_id = var.compartment_id
+  vcn_id         = oci_core_vcn.this[0].id
+  display_name   = "${var.project_name}-service-gateway"
+  services {
+    service_id = data.oci_core_services.oracle_services.services[0].id
+  }
+  freeform_tags = var.freeform_tags
+  defined_tags  = var.defined_tags
+}
+
 resource "oci_core_internet_gateway" "public_edge" {
   count          = var.create_network && var.public_ingress_enabled ? 1 : 0
   compartment_id = var.compartment_id
@@ -36,6 +56,11 @@ resource "oci_core_route_table" "private" {
     network_entity_id = oci_core_nat_gateway.this[0].id
     destination       = "0.0.0.0/0"
     destination_type  = "CIDR_BLOCK"
+  }
+  route_rules {
+    network_entity_id = oci_core_service_gateway.this[0].id
+    destination       = data.oci_core_services.oracle_services.services[0].cidr_block
+    destination_type  = "SERVICE_CIDR_BLOCK"
   }
   freeform_tags = var.freeform_tags
   defined_tags  = var.defined_tags
@@ -136,4 +161,40 @@ resource "oci_core_network_security_group" "smoke" {
   display_name   = "${var.project_name}-smoke-nsg"
   freeform_tags  = var.freeform_tags
   defined_tags   = var.defined_tags
+}
+
+resource "oci_core_network_security_group_security_rule" "oke_egress" {
+  network_security_group_id = oci_core_network_security_group.oke.id
+  direction                 = "EGRESS"
+  protocol                  = "all"
+  destination               = "0.0.0.0/0"
+  destination_type          = "CIDR_BLOCK"
+}
+
+resource "oci_core_network_security_group_security_rule" "data_from_oke_postgres" {
+  network_security_group_id = oci_core_network_security_group.data.id
+  direction                 = "INGRESS"
+  protocol                  = "6"
+  source                    = var.oke_subnet_cidr
+  source_type               = "CIDR_BLOCK"
+  tcp_options {
+    destination_port_range {
+      min = 5432
+      max = 5432
+    }
+  }
+}
+
+resource "oci_core_network_security_group_security_rule" "data_from_oke_redis" {
+  network_security_group_id = oci_core_network_security_group.data.id
+  direction                 = "INGRESS"
+  protocol                  = "6"
+  source                    = var.oke_subnet_cidr
+  source_type               = "CIDR_BLOCK"
+  tcp_options {
+    destination_port_range {
+      min = 6379
+      max = 6379
+    }
+  }
 }
