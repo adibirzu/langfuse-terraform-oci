@@ -121,6 +121,7 @@ def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
         ("redis", "redis-memory-gb"): 16,
     }
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "verify_compartment_access", lambda *_: None)
     monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(
         preflight,
@@ -145,6 +146,7 @@ def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
 
 def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatch):
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "verify_compartment_access", lambda *_: None)
     monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
 
@@ -154,6 +156,7 @@ def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatc
 
 def test_inspect_rejects_explicit_managed_postgres_without_capacity(monkeypatch):
     monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "verify_compartment_access", lambda *_: None)
     monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
     monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
 

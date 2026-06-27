@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 
 class PreflightError(RuntimeError):
@@ -126,6 +126,44 @@ def verify_identity(oci_bin: str) -> None:
     )
 
 
+def verify_compartment_access(oci_bin: str, compartment_id: str) -> None:
+    """Prove the authenticated principal can resolve the selected compartment."""
+    _run_oci(
+        oci_bin,
+        [
+            "iam",
+            "compartment",
+            "get",
+            "--compartment-id",
+            compartment_id,
+            "--query",
+            "data.id",
+            "--raw-output",
+        ],
+    )
+
+
+def auth_context(values: Mapping[str, Any], env: Mapping[str, str]) -> dict[str, str]:
+    """Return a redacted provider-auth mode and reject unsafe local mismatches."""
+    terraform_profile = str(values.get("oci_config_profile", "")).strip()
+    cli_profile = str(env.get("OCI_CLI_PROFILE", "")).strip()
+    resource_principal = bool(str(env.get("OCI_RESOURCE_PRINCIPAL_VERSION", "")).strip())
+
+    if resource_principal and terraform_profile:
+        raise PreflightError("A local config profile cannot be used with resource-principal authentication.")
+    if terraform_profile and cli_profile and terraform_profile != cli_profile:
+        raise PreflightError("OCI CLI and Terraform profiles differ.")
+    if cli_profile and not terraform_profile:
+        raise PreflightError("An explicit OCI CLI profile must be mirrored in Terraform before preflight.")
+    if terraform_profile and not cli_profile:
+        raise PreflightError("An explicit Terraform profile must match OCI_CLI_PROFILE before preflight.")
+    if resource_principal:
+        return {"mode": "resource_principal"}
+    if terraform_profile:
+        return {"mode": "config_file"}
+    return {"mode": "provider_default"}
+
+
 def read_availability_domain(oci_bin: str, compartment_id: str) -> str:
     value = _run_oci(
         oci_bin,
@@ -156,13 +194,21 @@ def _integer(values: dict[str, Any], key: str, default: int) -> int:
     return result
 
 
-def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: str) -> dict[str, Any]:
+def inspect(
+    values: dict[str, Any],
+    compartment_id: str,
+    target: str,
+    oci_bin: str,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
     if target not in {"oke", "compute"}:
         raise PreflightError("target must be 'oke' or 'compute'.")
     if not compartment_id or compartment_id.startswith("${"):
         raise PreflightError("A concrete runtime compartment ID is required for preflight.")
 
+    context = auth_context(values, os.environ if env is None else env)
     verify_identity(oci_bin)
+    verify_compartment_access(oci_bin, compartment_id)
     availability_domain = read_availability_domain(oci_bin, compartment_id)
     checks: list[dict[str, Any]] = []
 
@@ -227,6 +273,7 @@ def inspect(values: dict[str, Any], compartment_id: str, target: str, oci_bin: s
     )
     return {
         "target": target,
+        "auth": context,
         "availability_domain": availability_domain,
         "checks": checks,
         "resolved_modes": modes,
