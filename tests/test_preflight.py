@@ -1,5 +1,8 @@
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -8,6 +11,7 @@ SCRIPT = Path(__file__).parents[1] / "scripts" / "preflight.py"
 SPEC = importlib.util.spec_from_file_location("preflight", SCRIPT)
 preflight = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
+sys.modules["preflight"] = preflight
 SPEC.loader.exec_module(preflight)
 
 
@@ -70,3 +74,88 @@ def test_explicit_mode_is_preserved_without_capacity_lookup():
 def test_limit_error_is_classified_as_a_capacity_signal():
     assert preflight.classify_oci_failure("ServiceError: LimitExceeded") == "capacity"
 
+
+@pytest.mark.parametrize(
+    ("message", "category"),
+    [
+        ("NotAuthenticated", "authentication"),
+        ("Authorization failed or requested resource not found", "NotAuthorizedOrNotFound"),
+        ("InvalidParameter", "InvalidParameter"),
+    ],
+)
+def test_oci_failure_classification_is_actionable(message, category):
+    assert preflight.classify_oci_failure(message) == category
+
+
+def test_capacity_rejects_unknown_and_negative_values():
+    with pytest.raises(preflight.PreflightError):
+        preflight._capacity("unknown", "Redis")
+    with pytest.raises(preflight.PreflightError):
+        preflight._capacity(-1, "Redis")
+
+
+def test_oci_runner_converts_cli_failure_to_a_safe_preflight_error(monkeypatch):
+    monkeypatch.setattr(
+        preflight.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args, 1, "", "NotAuthenticated"),
+    )
+
+    with pytest.raises(preflight.CapacityError, match="authentication"):
+        preflight._run_oci("oci", ["iam", "region-subscription", "list"])
+
+
+def test_inspect_checks_oke_and_resolves_capacity(monkeypatch):
+    capacities = {
+        ("container-engine", "enhanced-cluster-count"): 1,
+        ("postgresql", "dbsystem-count"): 1,
+        ("redis", "redis-node-count"): 3,
+        ("redis", "redis-memory-gb"): 16,
+    }
+    monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(
+        preflight,
+        "read_available_capacity",
+        lambda _bin, _compartment, service, limit: capacities[(service, limit)],
+    )
+
+    report = preflight.inspect(
+        {"postgres_deployment_mode": "auto", "redis_deployment_mode": "auto"},
+        "compartment-placeholder",
+        "oke",
+        "oci",
+    )
+
+    assert report["resolved_modes"] == {
+        "postgres_deployment_mode": "managed",
+        "redis_deployment_mode": "managed",
+    }
+    assert len(report["checks"]) == 4
+
+
+def test_inspect_stops_before_apply_when_oke_capacity_is_insufficient(monkeypatch):
+    monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "read_available_capacity", lambda *_: 0)
+
+    with pytest.raises(preflight.PreflightError, match="container-engine/enhanced-cluster-count"):
+        preflight.inspect({}, "compartment-placeholder", "oke", "oci")
+
+
+def test_main_writes_concrete_modes_only_after_success(monkeypatch, tmp_path):
+    variables = tmp_path / "variables.json"
+    variables.write_text(json.dumps({"postgres_deployment_mode": "auto", "redis_deployment_mode": "auto"}))
+    monkeypatch.setattr(
+        preflight,
+        "inspect",
+        lambda *_: {"target": "oke", "checks": [], "resolved_modes": {
+            "postgres_deployment_mode": "oke", "redis_deployment_mode": "managed"
+        }},
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["preflight.py", "--variables", str(variables), "--compartment-id", "compartment-placeholder", "--resolve-data-services"],
+    )
+
+    assert preflight.main() == 0
+    assert json.loads(variables.read_text())["postgres_deployment_mode"] == "oke"
