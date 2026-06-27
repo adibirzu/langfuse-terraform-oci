@@ -186,3 +186,55 @@ def test_main_writes_concrete_modes_only_after_success(monkeypatch, tmp_path):
     resolved = json.loads(variables.read_text())
     assert resolved["postgres_deployment_mode"] == "oke"
     assert resolved["node_pool_availability_domain"] == "AD-EXAMPLE"
+
+
+def test_auth_context_rejects_mismatched_local_profiles():
+    with pytest.raises(preflight.PreflightError, match="profiles differ"):
+        preflight.auth_context(
+            {"oci_config_profile": "terraform-profile"},
+            {"OCI_CLI_PROFILE": "cli-profile"},
+        )
+
+
+def test_auth_context_rejects_config_profile_with_resource_principal():
+    with pytest.raises(preflight.PreflightError, match="resource-principal"):
+        preflight.auth_context(
+            {"oci_config_profile": "local-profile"},
+            {"OCI_RESOURCE_PRINCIPAL_VERSION": "2.2"},
+        )
+
+
+def test_auth_context_reports_only_the_authentication_mode():
+    context = preflight.auth_context(
+        {"oci_config_profile": "local-profile"},
+        {"OCI_CLI_PROFILE": "local-profile"},
+    )
+
+    assert context == {"mode": "config_file"}
+
+
+def test_inspect_includes_sanitized_auth_context(monkeypatch):
+    capacities = {
+        ("container-engine", "enhanced-cluster-count"): 1,
+        ("postgresql", "dbsystem-count"): 1,
+        ("redis", "redis-node-count"): 3,
+        ("redis", "redis-memory-gb"): 16,
+    }
+    monkeypatch.setattr(preflight, "verify_identity", lambda _: None)
+    monkeypatch.setattr(preflight, "verify_compartment_access", lambda *_: None)
+    monkeypatch.setattr(preflight, "read_availability_domain", lambda *_: "AD-EXAMPLE")
+    monkeypatch.setattr(
+        preflight,
+        "read_available_capacity",
+        lambda _bin, _compartment, service, limit: capacities[(service, limit)],
+    )
+
+    report = preflight.inspect(
+        {"oci_config_profile": "local-profile"},
+        "compartment-placeholder",
+        "oke",
+        "oci",
+        env={"OCI_CLI_PROFILE": "local-profile"},
+    )
+
+    assert report["auth"] == {"mode": "config_file"}
