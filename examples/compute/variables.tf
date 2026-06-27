@@ -1,5 +1,10 @@
 variable "project_name" { type = string }
 variable "availability_domain" { type = string }
+variable "oci_config_profile" {
+  type        = string
+  default     = ""
+  description = "Optional local OCI config profile. Leave empty for the default profile."
+}
 variable "create_network" {
   type        = bool
   default     = true
@@ -28,6 +33,10 @@ variable "image_id" {
 variable "assign_public_ip" {
   type    = bool
   default = false
+  validation {
+    condition     = !var.assign_public_ip
+    error_message = "assign_public_ip must remain false for the private Compute deployment."
+  }
 }
 variable "boot_volume_size_in_gbs" {
   type    = number

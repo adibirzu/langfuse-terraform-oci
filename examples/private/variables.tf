@@ -10,3 +10,9 @@ variable "compartment_id" {
 variable "region" {
   type = string
 }
+
+variable "oci_config_profile" {
+  type        = string
+  default     = ""
+  description = "Optional local OCI config profile. Leave empty for Resource Manager or non-config authentication."
+}

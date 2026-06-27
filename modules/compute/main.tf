@@ -29,6 +29,10 @@ resource "oci_core_instance" "langfuse" {
 
   lifecycle {
     precondition {
+      condition     = !var.assign_public_ip
+      error_message = "assign_public_ip must remain false for the private Compute deployment."
+    }
+    precondition {
       condition     = var.subnet_id != null && trimspace(var.subnet_id) != ""
       error_message = "A private subnet is required. Set create_network=true or provide subnet_id."
     }

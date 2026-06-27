@@ -27,6 +27,10 @@ resource "random_password" "redis" {
 locals {
   base_values = {
     langfuse = {
+      serviceAccount = {
+        create = true
+        name   = var.workload_service_account
+      }
       web      = { replicas = var.langfuse_replicas }
       worker   = { replicas = var.worker_replicas }
       nextauth = { url = var.private_ingress_enabled ? "http://langfuse-web.${var.namespace}.svc.cluster.local:3000" : var.langfuse_domain }

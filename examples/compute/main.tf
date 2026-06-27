@@ -1,3 +1,7 @@
+provider "oci" {
+  config_file_profile = var.oci_config_profile != "" ? var.oci_config_profile : null
+}
+
 module "network" {
   count                  = var.create_network ? 1 : 0
   source                 = "../../modules/network"

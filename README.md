@@ -32,6 +32,15 @@ Use OKE for those requirements.
 Do not commit `*.tfvars`, kubeconfigs, OCI identifiers, endpoints, passwords, or
 Langfuse keys. The repository's redaction gate runs before packaging.
 
+When using a non-default local OCI CLI profile, pass the same profile explicitly
+to Terraform; `OCI_CLI_PROFILE` configures the CLI but not the Terraform OCI
+provider:
+
+```bash
+export OCI_CLI_PROFILE="<PROFILE>"
+export TF_VAR_oci_config_profile="$OCI_CLI_PROFILE"
+```
+
 ## Start every installation with preflight
 
 Create a variables file outside version control, then bind the target OCI context

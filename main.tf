@@ -84,6 +84,24 @@ module "oke" {
   defined_tags        = var.defined_tags
 }
 
+resource "terraform_data" "private_application_stage" {
+  input = {
+    deploy = var.deploy_helm_from_terraform
+    runner = var.application_stage_runner
+    ready  = var.private_application_runner_ready
+  }
+
+  lifecycle {
+    precondition {
+      condition = !var.deploy_helm_from_terraform || (
+        var.private_application_runner_ready &&
+        contains(["resource_manager_private_endpoint", "in_vcn_operator"], var.application_stage_runner)
+      )
+      error_message = "deploy_helm_from_terraform requires a verified Resource Manager private endpoint or in-VCN operator path to the private OKE API."
+    }
+  }
+}
+
 module "langfuse" {
   source                   = "./modules/langfuse"
   project_name             = var.project_name
@@ -108,7 +126,10 @@ module "langfuse" {
   redis_cluster_mode       = var.redis_cluster_mode
   object_bucket_name       = module.object_storage.bucket_name
   region                   = var.region
+  workload_service_account = var.workload_service_account
   additional_env           = var.additional_env
+
+  depends_on = [terraform_data.private_application_stage]
 }
 
 module "edge" {

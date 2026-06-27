@@ -26,12 +26,17 @@ locals {
     && length(regexall("aarch64|GPU", source.source_name)) == 0
   ]
   node_pool_image_id = var.node_pool_image_id != "" ? var.node_pool_image_id : local.worker_image_candidates[0].image_id
+  cluster_name       = "${substr(var.project_name, 0, 27)}-oke"
+  node_pool_names = {
+    for name in keys(local.enabled_pools) :
+    name => "${substr(var.project_name, 0, 30 - length(name))}-${name}"
+  }
 }
 
 resource "oci_containerengine_cluster" "this" {
   compartment_id     = var.compartment_id
   kubernetes_version = local.kubernetes_version
-  name               = "${var.project_name}-oke"
+  name               = local.cluster_name
   vcn_id             = var.vcn_id
   type               = "ENHANCED_CLUSTER"
   endpoint_config {
@@ -77,7 +82,7 @@ resource "oci_containerengine_node_pool" "pool" {
   cluster_id         = oci_containerengine_cluster.this.id
   compartment_id     = var.compartment_id
   kubernetes_version = local.kubernetes_version
-  name               = "${var.project_name}-${each.key}"
+  name               = local.node_pool_names[each.key]
   node_shape         = var.node_pool_shape
   node_config_details {
     size = each.value.min

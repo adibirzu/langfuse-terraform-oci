@@ -49,8 +49,12 @@ fi
 (
   rg -q 'oci_containerengine_cluster_kube_config' providers.tf &&
   ! rg -q 'config_path|config_context' providers.tf &&
+  rg -q 'config_file_profile' providers.tf &&
+  rg -q 'config_file_profile' examples/compute/main.tf &&
   rg -q 'cluster_region.*= var.region' providers.tf &&
-  rg -q 'worker_image_candidates' modules/oke/main.tf
+  rg -q 'worker_image_candidates' modules/oke/main.tf &&
+  rg -q 'cluster_name.*substr' modules/oke/main.tf &&
+  rg -q 'node_pool_names' modules/oke/main.tf
 ) || {
   echo "OKE providers must use generated token authentication and compatible worker images" >&2
   exit 1
@@ -98,6 +102,7 @@ fi
 (
   rg -q 'module "network"' examples/compute/main.tf &&
   rg -q 'create_network' examples/compute/variables.tf &&
+  rg -q 'source *= "oracle/oci"' examples/compute/versions.tf &&
   rg -q 'smoke_egress' modules/network/main.tf &&
   rg -q 'Tenant IAM prerequisites' README.md
 ) || {

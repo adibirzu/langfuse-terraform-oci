@@ -8,6 +8,11 @@ variable "compartment_id" {
 variable "region" {
   type = string
 }
+variable "oci_config_profile" {
+  type        = string
+  default     = ""
+  description = "Optional local OCI config profile. Leave empty for Resource Manager or non-config authentication."
+}
 variable "freeform_tags" {
   type    = map(string)
   default = {}
@@ -168,6 +173,25 @@ variable "deploy_helm_from_terraform" {
   type        = bool
   default     = false
   description = "Set true only from a network path that can reach the private OKE API."
+}
+variable "application_stage_runner" {
+  type        = string
+  default     = "none"
+  description = "Verified private execution path for the optional Terraform Helm stage."
+  validation {
+    condition     = contains(["none", "resource_manager_private_endpoint", "in_vcn_operator"], var.application_stage_runner)
+    error_message = "application_stage_runner must be none, resource_manager_private_endpoint, or in_vcn_operator."
+  }
+}
+variable "private_application_runner_ready" {
+  type        = bool
+  default     = false
+  description = "Set true only after the selected private runner can reach the private OKE API."
+}
+variable "workload_service_account" {
+  type        = string
+  default     = "langfuse"
+  description = "Kubernetes service account that defines the OKE Workload Identity for Langfuse web and worker pods."
 }
 variable "langfuse_replicas" {
   type    = number
