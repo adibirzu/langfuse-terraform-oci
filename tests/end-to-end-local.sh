@@ -95,6 +95,15 @@ fi
 ( cd examples/private && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
 ( cd examples/public-edge && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
 ( cd examples/compute && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
+(
+  rg -q 'module "network"' examples/compute/main.tf &&
+  rg -q 'create_network' examples/compute/variables.tf &&
+  rg -q 'smoke_egress' modules/network/main.tf &&
+  rg -q 'Tenant IAM prerequisites' README.md
+) || {
+  echo "standalone Compute deployment must provision its private network and bootstrap egress" >&2
+  exit 1
+}
 FORBIDDEN_NAMES="langfuse-""cap|langfuse-public-""edge|oci_context.py use ""cap"
 if rg -n "$FORBIDDEN_NAMES" README.md docs scripts examples; then
   echo "hardcoded environment/example name found outside the generic runbook title/path" >&2

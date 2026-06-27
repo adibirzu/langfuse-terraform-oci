@@ -52,6 +52,36 @@ It writes no OCI resource and prints no identifier. An `auto` mode becomes
 `managed` only after OCI returned sufficient numeric capacity; otherwise it becomes
 `oke`. Permission, region, and API errors stop the install.
 
+## Tenant IAM prerequisites
+
+The deployment principal needs create and delete access in the target compartment;
+read access alone is not sufficient. Substitute your approved deployment group or
+dynamic group and compartment name in this baseline, then apply the narrowest
+policy that fits your tenancy's network ownership model:
+
+```text
+Allow group <DEPLOYERS> to manage virtual-network-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage instance-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage volume-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage cluster-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage network-load-balancers in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage object-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage vaults in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage keys in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage secret-family in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage postgres-db-systems in compartment <COMPARTMENT>
+Allow group <DEPLOYERS> to manage redis-family in compartment <COMPARTMENT>
+```
+
+For a Compute-only deployment, the first three statements are the relevant
+baseline. For OKE, add the cluster and load-balancer statements. Managed
+PostgreSQL and OCI Cache need the last two service-specific statements; omit them
+when their deployment modes are `oke`. The tenancy owner must separately grant
+the Langfuse OKE workload identity only the Object Storage permissions it needs
+for the project bucket. See Oracle's [OKE policy example](https://docs.oracle.com/en-us/iaas/compute-cloud-at-customer/cmn/oke/create-an-oke-user-group.htm),
+[OCI Cache policy guide](https://docs.oracle.com/en-us/iaas/Content/ocicache/permissions.htm),
+and [PostgreSQL policy guide](https://docs.oracle.com/en-us/iaas/Content/postgresql/policies.htm).
+
 For the current target, choose concrete modes before the reviewed plan:
 
 ```json
@@ -118,10 +148,12 @@ Langfuse documents OCI native storage and its supported authentication methods
 
 The [compute example](examples/compute) launches a single OCI instance and uses
 cloud-init to install Docker, clone the upstream Langfuse repository, generate
-local secrets with mode `0600`, and start Docker Compose. The example is private
-by default and requires an Ubuntu image, subnet, NSG, and availability domain.
-It is intended for development or small deployments; establish a backup
-and patching process before using it with important data.
+local secrets with mode `0600`, and start Docker Compose. By default it creates
+a private VCN, NAT egress, private subnet, and least-privilege egress NSG before
+launching the VM. Set `create_network=false` only when supplying an existing
+private `subnet_id` and `nsg_ids`. It requires an Ubuntu image and an
+availability domain. It is intended for development or small deployments;
+establish a backup and patching process before using it with important data.
 
 ## Validate before review or release
 

@@ -171,6 +171,14 @@ resource "oci_core_network_security_group_security_rule" "oke_egress" {
   destination_type          = "CIDR_BLOCK"
 }
 
+resource "oci_core_network_security_group_security_rule" "smoke_egress" {
+  network_security_group_id = oci_core_network_security_group.smoke.id
+  direction                 = "EGRESS"
+  protocol                  = "all"
+  destination               = "0.0.0.0/0"
+  destination_type          = "CIDR_BLOCK"
+}
+
 resource "oci_core_network_security_group_security_rule" "data_from_oke_postgres" {
   network_security_group_id = oci_core_network_security_group.data.id
   direction                 = "INGRESS"

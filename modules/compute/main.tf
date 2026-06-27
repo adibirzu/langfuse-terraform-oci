@@ -27,6 +27,17 @@ resource "oci_core_instance" "langfuse" {
     boot_volume_size_in_gbs = var.boot_volume_size_in_gbs
   }
 
+  lifecycle {
+    precondition {
+      condition     = var.subnet_id != null && trimspace(var.subnet_id) != ""
+      error_message = "A private subnet is required. Set create_network=true or provide subnet_id."
+    }
+    precondition {
+      condition     = var.nsg_ids != null && length(var.nsg_ids) > 0
+      error_message = "At least one network security group is required. Set create_network=true or provide nsg_ids."
+    }
+  }
+
   freeform_tags = var.freeform_tags
   defined_tags  = var.defined_tags
 }
