@@ -118,8 +118,8 @@ Langfuse documents OCI native storage and its supported authentication methods
 The [compute example](examples/compute) launches a single OCI instance and uses
 cloud-init to install Docker, clone the upstream Langfuse repository, generate
 local secrets with mode `0600`, and start Docker Compose. The example is private
-by default and requires a user-selected image, subnet, NSG, and availability
-domain. It is intended for development or small deployments; establish a backup
+by default and requires an Ubuntu image, subnet, NSG, and availability domain.
+It is intended for development or small deployments; establish a backup
 and patching process before using it with important data.
 
 ## Validate before review or release
