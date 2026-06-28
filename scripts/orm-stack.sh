@@ -99,6 +99,13 @@ JSON
     : "${ORM_STACK_ID:?set ORM_STACK_ID}"
     run_or_print oci resource-manager stack detect-drift       --stack-id "$ORM_STACK_ID"       --is-provider-upgrade-required false
     ;;
+  recovery)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    run_or_print oci resource-manager stack get --stack-id "$ORM_STACK_ID"
+    run_or_print oci resource-manager job list --stack-id "$ORM_STACK_ID" --all
+    run_or_print oci resource-manager stack detect-drift --stack-id "$ORM_STACK_ID" --is-provider-upgrade-required false
+    echo "recovery: inspect terminal job and drift results, reconcile state deliberately, then review a fresh plan before retrying"
+    ;;
   destroy)
     : "${ORM_STACK_ID:?set ORM_STACK_ID}"
     if [[ "$EXECUTE" == "true" && "${ORM_CONFIRM_DESTROY:-}" != "destroy" ]]; then
@@ -124,6 +131,7 @@ Actions:
   plan                 Create a plan job for ORM_STACK_ID.
   apply-from-plan      Apply only the reviewed ORM_PLAN_JOB_ID.
   drift                Detect stack drift for ORM_STACK_ID.
+  recovery             Inspect stack/job/drift state without mutation; review a fresh plan before retrying.
   destroy              Create a destroy job for ORM_STACK_ID; execute requires ORM_CONFIRM_DESTROY=destroy.
   logs                 Fetch redacted ORM_JOB_ID logs.
 
