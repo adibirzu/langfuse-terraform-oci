@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.2 |
+| Version | 1.4 |
 | Status | In progress |
 | Release state | Unreleased |
 | Initiative owner | Luna (GPT-5.4) |
@@ -147,7 +147,7 @@ Establish a clean, redacted, traceable release baseline. This initiative removes
 **Difficulty:** Low
 **Dependencies:** Every task as it completes
 **State:** In progress
-**Commit/evidence:** `4c181ac`; task records updated with `c56bcd6`, `37fd866`, `1b89818`, `4616a0c`, `04b6cab`, and `1d666dc`.
+**Commit/evidence:** `4c181ac`, `f9a918d`; task records updated with `c56bcd6`, `37fd866`, `1b89818`, `4616a0c`, `04b6cab`, `1d666dc`, `0db4f7f`, `9098b3b`, `cb29f8f`, and `d807876`.
 
 **Implementation steps**
 

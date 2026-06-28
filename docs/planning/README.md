@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Portfolio version | 1.2 |
+| Portfolio version | 1.4 |
 | Status | Active |
 | Last updated | 2026-06-28 |
 | Release state | Unreleased |
@@ -41,7 +41,7 @@ The order is intentional. Cleanup establishes a known baseline, provider correct
 | T-002 | Local profile contract | Terra / GPT-5.4 | Medium | T-001 | In progress | Unreleased | Local explicit profile and Resource Manager/non-config auth both validate |
 | T-003 | Long-name portability | Terra / GPT-5.4 | Medium | T-001 | In progress | Unreleased | Maximum supported project name produces valid, unique OCI names |
 | T-004 | Regression coverage | Luna / GPT-5.4 | Medium | T-001, T-002, T-003 | In progress | Unreleased | Provider graph, profile propagation, and name limits fail regressions locally |
-| T-010 | OKE state recovery/runbook | Terra / GPT-5.4 | High | T-001, T-030 | Planned | Unreleased | Interrupted applies reconcile state and OCI lifecycle before retry |
+| T-010 | OKE state recovery/runbook | Terra / GPT-5.4 | High | T-001, T-030 | In progress | Unreleased | Interrupted applies reconcile state and OCI lifecycle before retry |
 | T-011 | Private application-stage runner | Terra / GPT-5.4 | High | T-010, T-012 | In progress | Unreleased | Terraform Helm stage reaches private API without public exposure |
 | T-012 | Workload Identity authorization | Terra / GPT-5.4 | High | T-030 | In progress | Unreleased | Namespace/service-account mapping writes only required bucket prefixes |
 | T-013 | OKE health validation | Luna / GPT-5.4 | High | T-011, T-012, T-031 | Planned | Unreleased | Infrastructure, Helm, dependencies, readiness, and Object Storage writes pass |

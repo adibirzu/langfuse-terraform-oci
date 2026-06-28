@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1 |
+| Version | 1.2 |
 | Status | Planned |
 | Release state | Unreleased |
 | Initiative owner | Terra (GPT-5.4) |
@@ -87,7 +87,7 @@ Fail before mutation when the authenticated tenant, compartment, region, availab
 **Difficulty:** Medium
 **Dependencies:** T-030, T-031
 **State:** In progress
-**Commit/evidence:** `37fd866`; auth failures are categorized safely; documentation expansion remains pending.
+**Commit/evidence:** `cb29f8f`, `d807876`; safe remediation now covers authentication, authorization, numeric capacity, invalid input, and unknown API errors. Documentation expansion remains pending.
 
 **Implementation steps**
 

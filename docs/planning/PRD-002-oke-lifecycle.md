@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1 |
+| Version | 1.2 |
 | Status | Planned |
 | Release state | Unreleased |
 | Initiative owner | Terra (GPT-5.4) |
@@ -86,8 +86,8 @@ Complete a recoverable private OKE lifecycle from infrastructure creation throug
 **Owner/model:** Terra / GPT-5.4
 **Difficulty:** High
 **Dependencies:** T-030
-**State:** Planned
-**Commit/evidence:** —
+**State:** In progress
+**Commit/evidence:** `0db4f7f`, `9098b3b`; `scripts/orm-stack.sh recovery` is a stack-ID-gated dry-run by default and requires a fresh plan before retry.
 
 **Implementation steps**
 
