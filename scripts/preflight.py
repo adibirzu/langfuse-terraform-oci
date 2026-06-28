@@ -26,6 +26,23 @@ class CapacityError(PreflightError):
     """OCI did not return a usable capacity value."""
 
 
+REMEDIATIONS = {
+    "authentication": "Authenticate the OCI CLI with the intended non-secret local or principal-based method, then rerun preflight.",
+    "NotAuthorizedOrNotFound": "Verify the target compartment, region, and least-privilege IAM policy before retrying; do not treat this as capacity.",
+    "capacity": "Request or select confirmed numeric capacity, or let an auto data-service mode use its supported OKE fallback.",
+    "InvalidParameter": "Correct the runtime variables, selected region, availability domain, or service limit request before retrying.",
+    "unknown": "Capture raw OCI error output locally for an administrator, redact it, and resolve the API failure before retrying.",
+}
+
+
+def remediation(category: str) -> str:
+    """Return safe next-step guidance for a classified preflight failure."""
+    try:
+        return REMEDIATIONS[category]
+    except KeyError as exc:
+        raise PreflightError(f"Unsupported preflight failure category: {category!r}") from exc
+
+
 def classify_oci_failure(message: str) -> str:
     lowered = message.lower()
     if "limitexceeded" in lowered or "servicelimitexceeded" in lowered:
