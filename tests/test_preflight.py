@@ -241,3 +241,26 @@ def test_inspect_includes_sanitized_auth_context(monkeypatch):
     )
 
     assert report["auth"] == {"mode": "config_file"}
+
+
+@pytest.mark.parametrize(
+    ("category", "expected"),
+    [
+        ("authentication", "Authenticate the OCI CLI"),
+        ("NotAuthorizedOrNotFound", "target compartment"),
+        ("capacity", "numeric capacity"),
+        ("InvalidParameter", "runtime variables"),
+        ("unknown", "raw OCI error output"),
+    ],
+)
+def test_remediation_is_actionable_without_exposing_runtime_values(category, expected):
+    remediation = preflight.remediation(category)
+
+    assert expected in remediation
+    assert "ocid1." not in remediation
+    assert "public endpoint" not in remediation.lower()
+
+
+def test_remediation_rejects_unknown_categories():
+    with pytest.raises(preflight.PreflightError, match="Unsupported preflight failure category"):
+        preflight.remediation("made-up-category")
