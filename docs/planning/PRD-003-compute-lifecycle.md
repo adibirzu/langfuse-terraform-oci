@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1 |
+| Version | 1.2 |
 | Status | Planned |
 | Release state | Unreleased |
 | Initiative owner | Terra (GPT-5.4) |
@@ -56,8 +56,8 @@ Make the standalone OCI Compute Docker Compose path private, observable, reprodu
 **Owner/model:** Terra / GPT-5.4
 **Difficulty:** Medium
 **Dependencies:** T-020, T-030
-**State:** Planned
-**Commit/evidence:** —
+**State:** In progress
+**Commit/evidence:** `04b6cab`, `1d666dc`; 31 local contract/preflight tests passed, and cloud-init now records sanitized phase status plus local readiness checks.
 
 **Implementation steps**
 

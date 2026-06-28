@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Portfolio version | 1.1 |
+| Portfolio version | 1.2 |
 | Status | Active |
 | Last updated | 2026-06-28 |
 | Release state | Unreleased |
@@ -47,7 +47,7 @@ The order is intentional. Cleanup establishes a known baseline, provider correct
 | T-013 | OKE health validation | Luna / GPT-5.4 | High | T-011, T-012, T-031 | Planned | Unreleased | Infrastructure, Helm, dependencies, readiness, and Object Storage writes pass |
 | T-014 | OKE teardown validation | Luna / GPT-5.4 | Medium | T-013 | Planned | Unreleased | Ordered destroy leaves no project-tagged resources |
 | T-020 | Standalone Compute network | Terra / GPT-5.4 | Medium | T-001, T-003 | In progress | Unreleased | Created-network and existing-network contracts remain private and valid |
-| T-021 | Bootstrap observability | Terra / GPT-5.4 | Medium | T-020, T-030 | Planned | Unreleased | Bootstrap and service health are observable through a private path |
+| T-021 | Bootstrap observability | Terra / GPT-5.4 | Medium | T-020, T-030 | In progress | Unreleased | Bootstrap and service health are observable through a private path |
 | T-022 | Compute E2E validation | Luna / GPT-5.4 | Medium | T-021, T-031 | Planned | Unreleased | Private VM, NAT-only egress, bootstrap, and containers pass |
 | T-023 | Compute teardown | Luna / GPT-5.4 | Medium | T-022 | Planned | Unreleased | Success and failed-apply destroy paths leave no tagged resources |
 | T-030 | IAM and profile readiness | Terra / GPT-5.4 | Medium | T-002 | In progress | Unreleased | Report distinguishes CLI/provider identity, reachability, and auth blockers |
