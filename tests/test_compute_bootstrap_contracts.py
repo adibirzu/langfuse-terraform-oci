@@ -23,8 +23,12 @@ def test_bootstrap_checks_docker_compose_and_langfuse_readiness_locally():
 
 
 def test_bootstrap_status_does_not_include_generated_secrets():
-    status_section = TEMPLATE.split("update_status", 1)[1]
+    status_lines = "\n".join(
+        line
+        for line in TEMPLATE.splitlines()
+        if "update_status" in line or "BOOTSTRAP_STATUS" in line
+    )
 
-    assert "NEXTAUTH_SECRET" not in status_section
-    assert "POSTGRES_PASSWORD" not in status_section
-    assert "REDIS_AUTH" not in status_section
+    assert "NEXTAUTH_SECRET" not in status_lines
+    assert "POSTGRES_PASSWORD" not in status_lines
+    assert "REDIS_AUTH" not in status_lines

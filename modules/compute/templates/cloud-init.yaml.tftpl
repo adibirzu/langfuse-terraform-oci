@@ -4,13 +4,21 @@ packages:
   - docker.io
   - docker-compose-v2
   - git
+  - curl
 write_files:
   - path: /opt/langfuse/bootstrap.sh
     permissions: "0700"
     owner: root:root
     content: |
       #!/usr/bin/env bash
-      set -euo pipefail
+      set -Eeuo pipefail
+      BOOTSTRAP_STATUS=/run/langfuse-bootstrap/status
+      update_status() {
+        install -d -m 0700 "$$(dirname "$BOOTSTRAP_STATUS")"
+        printf '%s\n' "$1" > "$BOOTSTRAP_STATUS"
+      }
+      trap 'update_status bootstrap-failed' ERR
+      update_status bootstrap-started
       install -d -m 0700 /opt/langfuse
       git clone --depth=1 https://github.com/langfuse/langfuse.git /opt/langfuse/source
       cd /opt/langfuse/source
@@ -25,7 +33,14 @@ write_files:
       POSTGRES_PASSWORD=$$(openssl rand -base64 32)
       MINIO_ROOT_PASSWORD=$$(openssl rand -base64 32)
       EOF
+      systemctl is-active --quiet docker
+      update_status docker-ready
       docker compose up --pull always -d
+      test -n "$$(docker compose ps --status running -q)"
+      update_status compose-ready
+      curl -fsS --retry 20 --retry-connrefused http://127.0.0.1:3000/api/public/health?failIfDatabaseUnavailable=true >/dev/null
+      curl -fsS --retry 20 --retry-connrefused http://127.0.0.1:3000/api/public/ready >/dev/null
+      update_status langfuse-ready
 runcmd:
   - systemctl enable --now docker
   - /opt/langfuse/bootstrap.sh
