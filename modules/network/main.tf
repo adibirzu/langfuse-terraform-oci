@@ -184,6 +184,36 @@ resource "oci_core_network_security_group_security_rule" "oke_egress" {
   destination_type          = "CIDR_BLOCK"
 }
 
+# Private worker nodes must be able to register with the private Kubernetes API.
+resource "oci_core_network_security_group_security_rule" "oke_api_from_nodes" {
+  network_security_group_id = oci_core_network_security_group.oke.id
+  direction                 = "INGRESS"
+  protocol                  = "6"
+  source                    = var.node_pool_subnet_cidr
+  source_type               = "CIDR_BLOCK"
+  tcp_options {
+    destination_port_range {
+      min = 6443
+      max = 6443
+    }
+  }
+}
+
+# The private control plane reaches kubelets on managed worker nodes.
+resource "oci_core_network_security_group_security_rule" "oke_nodes_from_api" {
+  network_security_group_id = oci_core_network_security_group.oke.id
+  direction                 = "INGRESS"
+  protocol                  = "6"
+  source                    = var.oke_subnet_cidr
+  source_type               = "CIDR_BLOCK"
+  tcp_options {
+    destination_port_range {
+      min = 10250
+      max = 10250
+    }
+  }
+}
+
 resource "oci_core_network_security_group_security_rule" "smoke_egress" {
   network_security_group_id = oci_core_network_security_group.smoke.id
   direction                 = "EGRESS"

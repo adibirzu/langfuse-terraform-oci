@@ -47,6 +47,17 @@ def test_oke_uses_distinct_private_subnets_for_services_and_node_pools():
     assert "subnet_id           = var.node_pool_subnet_id" in oke
 
 
+def test_oke_network_allows_required_private_control_plane_and_node_ports():
+    network = read("modules/network/main.tf")
+
+    assert 'resource "oci_core_network_security_group_security_rule" "oke_api_from_nodes"' in network
+    assert 'resource "oci_core_network_security_group_security_rule" "oke_nodes_from_api"' in network
+    assert "source                    = var.node_pool_subnet_cidr" in network
+    assert "source                    = var.oke_subnet_cidr" in network
+    assert "min = 6443" in network
+    assert "min = 10250" in network
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
     example_main = read("examples/compute/main.tf")
