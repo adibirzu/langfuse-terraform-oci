@@ -32,11 +32,29 @@ def test_orm_stack_removes_local_profile_before_uploading_runtime_variables():
     assert 'orm-runtime-variables.json' in script
 
 
+def test_oke_uses_distinct_private_subnets_for_services_and_node_pools():
+    root_variables = read("variables.tf")
+    root = read("main.tf")
+    network = read("modules/network/main.tf")
+    oke = read("modules/oke/main.tf")
+
+    assert 'variable "node_pool_subnet_cidr"' in root_variables
+    assert "node_pool_subnet_cidr  = var.node_pool_subnet_cidr" in root
+    assert 'resource "oci_core_subnet" "node_pool"' in network
+    assert "service_subnet_id   = module.network.oke_subnet_id" in root
+    assert "node_pool_subnet_id = module.network.node_pool_subnet_id" in root
+    assert "service_lb_subnet_ids = [var.service_subnet_id]" in oke
+    assert "subnet_id           = var.node_pool_subnet_id" in oke
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
+    example_main = read("examples/compute/main.tf")
     module = read("modules/compute/main.tf")
 
     assert "assign_public_ip must remain false" in example
+    assert 'variable "node_pool_subnet_cidr"' in example
+    assert "node_pool_subnet_cidr  = var.node_pool_subnet_cidr" in example_main
     assert "assign_public_ip must remain false" in module
 
 

@@ -5,6 +5,7 @@ module "network" {
   project_name           = var.project_name
   vcn_cidr               = var.vcn_cidr
   oke_subnet_cidr        = var.oke_subnet_cidr
+  node_pool_subnet_cidr  = var.node_pool_subnet_cidr
   data_subnet_cidr       = var.data_subnet_cidr
   edge_subnet_cidr       = var.edge_subnet_cidr
   smoke_vm_subnet_cidr   = var.smoke_vm_subnet_cidr
@@ -69,7 +70,8 @@ module "oke" {
   availability_domain = var.node_pool_availability_domain
   kubernetes_version  = var.kubernetes_version
   vcn_id              = module.network.vcn_id
-  subnet_id           = module.network.oke_subnet_id
+  service_subnet_id   = module.network.oke_subnet_id
+  node_pool_subnet_id = module.network.node_pool_subnet_id
   nsg_ids             = [module.network.oke_nsg_id]
   node_pool_shape     = var.node_pool_shape
   node_pool_ocpus     = var.node_pool_ocpus

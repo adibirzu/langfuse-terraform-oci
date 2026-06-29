@@ -10,6 +10,7 @@ module "network" {
   project_name           = var.project_name
   vcn_cidr               = var.vcn_cidr
   oke_subnet_cidr        = var.oke_subnet_cidr
+  node_pool_subnet_cidr  = var.node_pool_subnet_cidr
   data_subnet_cidr       = var.data_subnet_cidr
   edge_subnet_cidr       = var.edge_subnet_cidr
   smoke_vm_subnet_cidr   = var.smoke_vm_subnet_cidr

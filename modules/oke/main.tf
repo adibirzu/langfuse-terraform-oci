@@ -41,11 +41,11 @@ resource "oci_containerengine_cluster" "this" {
   type               = "ENHANCED_CLUSTER"
   endpoint_config {
     is_public_ip_enabled = false
-    subnet_id            = var.subnet_id
+    subnet_id            = var.service_subnet_id
     nsg_ids              = var.nsg_ids
   }
   options {
-    service_lb_subnet_ids = [var.subnet_id]
+    service_lb_subnet_ids = [var.service_subnet_id]
     kubernetes_network_config {
       pods_cidr     = "10.244.0.0/16"
       services_cidr = "10.96.0.0/16"
@@ -88,7 +88,7 @@ resource "oci_containerengine_node_pool" "pool" {
     size = each.value.min
     placement_configs {
       availability_domain = var.availability_domain
-      subnet_id           = var.subnet_id
+      subnet_id           = var.node_pool_subnet_id
     }
     nsg_ids = var.nsg_ids
   }

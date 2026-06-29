@@ -33,6 +33,11 @@ variable "oke_subnet_cidr" {
   type    = string
   default = "10.42.10.0/24"
 }
+variable "node_pool_subnet_cidr" {
+  type        = string
+  default     = "10.42.50.0/24"
+  description = "Private subnet dedicated to OKE worker-node placement; it must not be the cluster service subnet."
+}
 variable "data_subnet_cidr" {
   type    = string
   default = "10.42.20.0/24"

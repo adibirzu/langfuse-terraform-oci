@@ -50,6 +50,10 @@ variable "oke_subnet_cidr" {
   type    = string
   default = "10.252.10.0/24"
 }
+variable "node_pool_subnet_cidr" {
+  type    = string
+  default = "10.252.50.0/24"
+}
 variable "data_subnet_cidr" {
   type    = string
   default = "10.252.20.0/24"

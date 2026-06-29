@@ -14,6 +14,7 @@ variableGroups:
   - title: "Platform"
     variables:
       - kubernetes_version
+      - node_pool_subnet_cidr
       - node_pool_shape
       - node_pool_availability_domain
       - node_pool_ocpus
@@ -74,6 +75,12 @@ variables:
     type: string
     default: ""
     description: "Leave blank to use the latest OKE version available in the selected region."
+
+  node_pool_subnet_cidr:
+    title: "OKE Node Pool Subnet CIDR"
+    type: string
+    default: "10.42.50.0/24"
+    description: "Private worker-node subnet. This must be separate from the cluster service subnet."
 
   node_pool_shape:
     title: "OKE Node Shape"

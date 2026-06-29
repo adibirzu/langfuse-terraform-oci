@@ -102,6 +102,19 @@ resource "oci_core_subnet" "oke" {
   defined_tags               = var.defined_tags
 }
 
+resource "oci_core_subnet" "node_pool" {
+  count                      = var.create_network ? 1 : 0
+  compartment_id             = var.compartment_id
+  vcn_id                     = oci_core_vcn.this[0].id
+  cidr_block                 = var.node_pool_subnet_cidr
+  display_name               = "${var.project_name}-node-pool-private"
+  prohibit_public_ip_on_vnic = true
+  route_table_id             = oci_core_route_table.private[0].id
+  security_list_ids          = [oci_core_security_list.empty[0].id]
+  freeform_tags              = var.freeform_tags
+  defined_tags               = var.defined_tags
+}
+
 resource "oci_core_subnet" "data" {
   count                      = var.create_network ? 1 : 0
   compartment_id             = var.compartment_id
