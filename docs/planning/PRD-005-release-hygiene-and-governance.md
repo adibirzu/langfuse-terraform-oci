@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.4 |
+| Version | 1.5 |
 | Status | In progress |
 | Release state | Unreleased |
 | Initiative owner | Luna (GPT-5.4) |
@@ -26,8 +26,8 @@ Establish a clean, redacted, traceable release baseline. This initiative removes
 **Owner/model:** Terra / GPT-5.4
 **Difficulty:** High
 **Dependencies:** None
-**State:** In progress
-**Commit/evidence:** Blocked: no local state, reviewed stack ID, tag, or compartment scope is available for a safe read-only inventory.
+**State:** Done
+**Commit/evidence:** [Redacted CAP cleanup evidence](evidence/2026-06-29-cap-cleanup.md); Resource Manager destroy reached `SUCCEEDED` and final tag-scoped inventories returned zero active owned resources.
 
 **Implementation steps**
 
@@ -56,8 +56,8 @@ Establish a clean, redacted, traceable release baseline. This initiative removes
 **Owner/model:** Terra / GPT-5.4
 **Difficulty:** Low
 **Dependencies:** T-040
-**State:** In progress
-**Commit/evidence:** Blocked behind T-040: `.tmp-provider-probe/` is retained as the only local record of the diagnostic VCN name until ownership is reconciled.
+**State:** Done
+**Commit/evidence:** The provider probe was removed after the diagnostic VCN was proven absent and ownership cleanup completed.
 
 **Implementation steps**
 

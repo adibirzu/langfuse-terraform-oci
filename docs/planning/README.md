@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Portfolio version | 1.4 |
+| Portfolio version | 1.5 |
 | Status | Active |
 | Last updated | 2026-06-28 |
 | Release state | Unreleased |
@@ -54,8 +54,8 @@ The order is intentional. Cleanup establishes a known baseline, provider correct
 | T-031 | Capacity/readiness matrix | Terra / GPT-5.4 | High | T-030 | In progress | Unreleased | Selected architecture, AD, OKE/Flex/PostgreSQL/Cache needs are checked |
 | T-032 | Actionable remediation | Luna / GPT-5.4 | Medium | T-030, T-031 | In progress | Unreleased | Every failure class points to exact, non-secret corrective action |
 | T-033 | Preflight contract tests | Luna / GPT-5.4 | Medium | T-030, T-031, T-032 | In progress | Unreleased | Auth/capacity/profile/no-mutation contracts have automated coverage |
-| T-040 | Live-test cleanup and evidence | Terra / GPT-5.4 | High | None | In progress | Unreleased | Named diagnostic VCN and current VM/OKE resources are absent, with redacted proof |
-| T-041 | Temporary-artifact cleanup | Terra / GPT-5.4 | Low | T-040 | In progress | Unreleased | Probe roots, transient state references, caches, and accidental lock changes are gone |
+| T-040 | Live-test cleanup and evidence | Terra / GPT-5.4 | High | None | Done | Unreleased | Named diagnostic VCN and current VM/OKE resources are absent, with [redacted proof](evidence/2026-06-29-cap-cleanup.md) |
+| T-041 | Temporary-artifact cleanup | Terra / GPT-5.4 | Low | T-040 | Done | Unreleased | Probe roots, transient state references, caches, and accidental lock changes are gone |
 | T-042 | Security/release review | Luna / GPT-5.4 | Medium | T-004, T-014, T-023, T-033, T-041 | Planned | Unreleased | Redaction, validation, tests, package, and staged-diff gates pass |
 | T-043 | Commit/push/merge handoff | Luna / GPT-5.4 | Low | T-042 | Planned | Unreleased | Conventional commits, summary, tests, and handoff are review-ready |
 | T-044 | Portfolio maintenance | Luna / GPT-5.4 | Low | All completed tasks | In progress | Unreleased | Task state, commit, and evidence links stay synchronized |
