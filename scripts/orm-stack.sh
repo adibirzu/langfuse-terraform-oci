@@ -7,6 +7,7 @@ VARIABLES_JSON="${ORM_VARIABLES_JSON:-}"
 STACK_DISPLAY_NAME="${ORM_STACK_DISPLAY_NAME:-}"
 TERRAFORM_VERSION="${ORM_TERRAFORM_VERSION:-1.5.x}"
 EXECUTE="${OCI_ORM_EXECUTE:-false}"
+ORM_RUNTIME_VARIABLES_JSON=""
 
 redact_line() {
   sed -E 's/ocid1\.[A-Za-z0-9._-]+/<OCID>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<EMAIL>/g; s/(sk|pk|isk)_[A-Za-z0-9_-]+/<KEY>/g'
@@ -26,6 +27,19 @@ require_file() {
     exit 2
   fi
 }
+
+prepare_orm_variables() {
+  ORM_RUNTIME_VARIABLES_JSON="$(mktemp "${TMPDIR:-/tmp}/orm-runtime-variables.json.XXXXXX")"
+  # Local config profiles belong to the operator's workstation. Resource Manager
+  # must use its configured principal, so never upload this local-only setting.
+  jq 'del(.oci_config_profile)' "$VARIABLES_JSON" > "$ORM_RUNTIME_VARIABLES_JSON"
+}
+
+cleanup_orm_variables() {
+  [[ -z "$ORM_RUNTIME_VARIABLES_JSON" ]] || rm -f "$ORM_RUNTIME_VARIABLES_JSON"
+}
+
+trap cleanup_orm_variables EXIT
 
 print_mutation_notice() {
   if [[ "$EXECUTE" != "true" ]]; then
@@ -83,8 +97,9 @@ JSON
     : "${VARIABLES_JSON:?set ORM_VARIABLES_JSON to a JSON file with Terraform variables}"
     require_file "$PACKAGE_PATH"
     require_file "$VARIABLES_JSON"
+    prepare_orm_variables
     TAGS_JSON="$(stack_tags_json)"
-    run_or_print oci resource-manager stack create       --compartment-id "$ORM_COMPARTMENT_ID"       --display-name "$STACK_DISPLAY_NAME"       --terraform-version "$TERRAFORM_VERSION"       --config-source "$PACKAGE_PATH"       --variables "file://$VARIABLES_JSON"       --freeform-tags "$TAGS_JSON"
+    run_or_print oci resource-manager stack create       --compartment-id "$ORM_COMPARTMENT_ID"       --display-name "$STACK_DISPLAY_NAME"       --terraform-version "$TERRAFORM_VERSION"       --config-source "$PACKAGE_PATH"       --variables "file://$ORM_RUNTIME_VARIABLES_JSON"       --freeform-tags "$TAGS_JSON"
     ;;
   plan)
     : "${ORM_STACK_ID:?set ORM_STACK_ID}"

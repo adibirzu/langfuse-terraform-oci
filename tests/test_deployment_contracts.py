@@ -25,6 +25,13 @@ def test_examples_propagate_the_optional_local_profile_contract():
         assert "oci_config_profile = var.oci_config_profile" in read(f"{root}/main.tf")
 
 
+def test_orm_stack_removes_local_profile_before_uploading_runtime_variables():
+    script = read("scripts/orm-stack.sh")
+
+    assert 'del(.oci_config_profile)' in script
+    assert 'orm-runtime-variables.json' in script
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
     module = read("modules/compute/main.tf")
@@ -57,4 +64,3 @@ def test_workload_identity_name_is_exposed_as_a_validated_module_input():
 
     assert 'variable "workload_service_account"' in variables
     assert "must be a DNS-1123 label" in variables
-
