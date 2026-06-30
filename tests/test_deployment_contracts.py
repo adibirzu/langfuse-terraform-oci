@@ -55,6 +55,7 @@ def test_oke_network_allows_required_private_control_plane_and_node_ports():
     assert "source                    = var.node_pool_subnet_cidr" in network
     assert "source                    = var.oke_subnet_cidr" in network
     assert "min = 6443" in network
+    assert "min = 12250" in network
     assert "min = 10250" in network
 
 

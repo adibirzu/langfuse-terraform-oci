@@ -199,6 +199,20 @@ resource "oci_core_network_security_group_security_rule" "oke_api_from_nodes" {
   }
 }
 
+resource "oci_core_network_security_group_security_rule" "oke_control_plane_from_nodes" {
+  network_security_group_id = oci_core_network_security_group.oke.id
+  direction                 = "INGRESS"
+  protocol                  = "6"
+  source                    = var.node_pool_subnet_cidr
+  source_type               = "CIDR_BLOCK"
+  tcp_options {
+    destination_port_range {
+      min = 12250
+      max = 12250
+    }
+  }
+}
+
 # The private control plane reaches kubelets on managed worker nodes.
 resource "oci_core_network_security_group_security_rule" "oke_nodes_from_api" {
   network_security_group_id = oci_core_network_security_group.oke.id
