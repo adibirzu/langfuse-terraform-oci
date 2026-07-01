@@ -1,0 +1,22 @@
+#cloud-config
+package_update: true
+packages:
+  - oci-cli
+  - curl
+write_files:
+  - path: /opt/langfuse-application-runner/bootstrap.sh
+    permissions: "0700"
+    owner: root:root
+    content: |
+      #!/usr/bin/env bash
+      set -Eeuo pipefail
+      status=/run/langfuse-application-runner/status
+      install -d -m 0700 "$$(dirname "$${status}")"
+      trap 'printf "%s\\n" runner-failed > "$${status}"' ERR
+      printf '%s\\n' runner-started > "$${status}"
+      oci ce cluster create-kubeconfig --cluster-id '${cluster_id}' --file /run/langfuse-application-runner/kubeconfig --region '${region}' --token-version 2.0.0
+      chmod 0600 /run/langfuse-application-runner/kubeconfig
+      printf '%s\\n' kubeconfig-ready > "$${status}"
+      printf '%s\\n' runner-ready > "$${status}"
+runcmd:
+  - /opt/langfuse-application-runner/bootstrap.sh

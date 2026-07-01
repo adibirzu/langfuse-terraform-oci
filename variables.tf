@@ -193,6 +193,11 @@ variable "private_application_runner_ready" {
   default     = false
   description = "Set true only after the selected private runner can reach the private OKE API."
 }
+variable "enable_application_runner" {
+  type        = bool
+  default     = false
+  description = "Create the private in-VCN application runner. It has no public IP and requires instance-principal OKE permissions before use."
+}
 variable "workload_service_account" {
   type        = string
   default     = "langfuse"

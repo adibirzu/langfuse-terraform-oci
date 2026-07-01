@@ -59,6 +59,18 @@ def test_oke_network_allows_required_private_control_plane_and_node_ports():
     assert "min = 10250" in network
 
 
+def test_private_application_runner_is_explicit_and_has_no_public_management_path():
+    root_variables = read("variables.tf")
+    root = read("main.tf")
+    normalized_root = "\n".join(" ".join(line.split()) for line in root.splitlines())
+
+    assert 'variable "enable_application_runner"' in root_variables
+    assert 'module "application_runner"' in root
+    assert "count = var.enable_application_runner ? 1 : 0" in normalized_root
+    assert "assign_public_ip = false" in normalized_root
+    assert "cluster_id = module.oke.cluster_id" in normalized_root
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
     example_main = read("examples/compute/main.tf")

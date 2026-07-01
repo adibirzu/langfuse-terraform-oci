@@ -168,3 +168,19 @@ module "smoke_runner" {
   freeform_tags  = local.tags
   defined_tags   = var.defined_tags
 }
+
+module "application_runner" {
+  source                   = "./modules/application-runner"
+  count                    = var.enable_application_runner ? 1 : 0
+  compartment_id           = var.compartment_id
+  project_name             = var.project_name
+  availability_domain      = var.node_pool_availability_domain
+  subnet_id                = module.network.smoke_vm_subnet_id
+  nsg_ids                  = [module.network.smoke_nsg_id]
+  cluster_id               = module.oke.cluster_id
+  region                   = var.region
+  workload_service_account = var.workload_service_account
+  assign_public_ip         = false
+  freeform_tags            = local.tags
+  defined_tags             = var.defined_tags
+}
