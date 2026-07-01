@@ -14,7 +14,13 @@ write_files:
       install -d -m 0700 "$$(dirname "$${status}")"
       trap 'printf "%s\\n" runner-failed > "$${status}"' ERR
       printf '%s\\n' runner-started > "$${status}"
-      oci ce cluster create-kubeconfig --cluster-id '${cluster_id}' --file /run/langfuse-application-runner/kubeconfig --region '${region}' --token-version 2.0.0
+      for attempt in $$(seq 1 60); do
+        if oci ce cluster create-kubeconfig --cluster-id '${cluster_id}' --file /run/langfuse-application-runner/kubeconfig --region '${region}' --token-version 2.0.0; then
+          break
+        fi
+        sleep 20
+      done
+      test -s /run/langfuse-application-runner/kubeconfig
       chmod 0600 /run/langfuse-application-runner/kubeconfig
       printf '%s\\n' kubeconfig-ready > "$${status}"
       printf '%s\\n' runner-ready > "$${status}"

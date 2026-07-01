@@ -5,6 +5,12 @@ variable "compartment_id" {
   type      = string
   sensitive = true
 }
+variable "tenancy_id" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Tenancy OCID used only when enable_application_runner=true to create its exact-instance dynamic group and scoped policy."
+}
 variable "region" {
   type = string
 }

@@ -184,3 +184,21 @@ module "application_runner" {
   freeform_tags            = local.tags
   defined_tags             = var.defined_tags
 }
+
+resource "oci_identity_dynamic_group" "application_runner" {
+  count          = var.enable_application_runner ? 1 : 0
+  compartment_id = var.tenancy_id
+  name           = "${substr(var.project_name, 0, 42)}-app-runner"
+  description    = "Private Langfuse application runner instance only."
+  matching_rule  = "ALL {instance.id = '${module.application_runner[0].instance_id}'}"
+}
+
+resource "oci_identity_policy" "application_runner" {
+  count          = var.enable_application_runner ? 1 : 0
+  compartment_id = var.tenancy_id
+  name           = "${substr(var.project_name, 0, 42)}-app-runner-oke"
+  description    = "Least-privilege private Langfuse application runner OKE access."
+  statements = [
+    "Allow dynamic-group ${oci_identity_dynamic_group.application_runner[0].name} to use cluster-family in compartment id ${var.compartment_id}",
+  ]
+}

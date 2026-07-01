@@ -71,6 +71,19 @@ def test_private_application_runner_is_explicit_and_has_no_public_management_pat
     assert "cluster_id = module.oke.cluster_id" in normalized_root
 
 
+def test_private_runner_identity_is_bound_to_the_single_runner_instance():
+    root_variables = read("variables.tf")
+    root = read("main.tf")
+    runner_outputs = read("modules/application-runner/outputs.tf")
+
+    assert 'variable "tenancy_id"' in root_variables
+    assert 'resource "oci_identity_dynamic_group" "application_runner"' in root
+    assert "instance.id = '${module.application_runner[0].instance_id}'" in root
+    assert 'resource "oci_identity_policy" "application_runner"' in root
+    assert 'to use cluster-family in compartment id ${var.compartment_id}' in root
+    assert 'output "instance_id"' in runner_outputs
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
     example_main = read("examples/compute/main.tf")
