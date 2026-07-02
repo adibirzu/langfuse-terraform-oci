@@ -101,6 +101,14 @@ JSON
     TAGS_JSON="$(stack_tags_json)"
     run_or_print oci resource-manager stack create       --compartment-id "$ORM_COMPARTMENT_ID"       --display-name "$STACK_DISPLAY_NAME"       --terraform-version "$TERRAFORM_VERSION"       --config-source "$PACKAGE_PATH"       --variables "file://$ORM_RUNTIME_VARIABLES_JSON"       --freeform-tags "$TAGS_JSON"
     ;;
+  update-stack)
+    : "${ORM_STACK_ID:?set ORM_STACK_ID}"
+    : "${VARIABLES_JSON:?set ORM_VARIABLES_JSON to a JSON file with Terraform variables}"
+    "$ROOT/scripts/package-orm.sh" "$PACKAGE_PATH" >/dev/null
+    require_file "$VARIABLES_JSON"
+    prepare_orm_variables
+    run_or_print oci resource-manager stack update       --stack-id "$ORM_STACK_ID"       --config-source "$PACKAGE_PATH"       --variables "file://$ORM_RUNTIME_VARIABLES_JSON"       --force
+    ;;
   plan)
     : "${ORM_STACK_ID:?set ORM_STACK_ID}"
     run_or_print oci resource-manager job create-plan-job       --stack-id "$ORM_STACK_ID"       --display-name "${ORM_PLAN_DISPLAY_NAME:-terraform-plan}"       --job-operation-details-is-provider-upgrade-required false
@@ -129,6 +137,27 @@ JSON
     fi
     run_or_print oci resource-manager job create-destroy-job       --stack-id "$ORM_STACK_ID"       --display-name "${ORM_DESTROY_DISPLAY_NAME:-terraform-destroy}"       --execution-plan-strategy AUTO_APPROVED       --job-operation-details-is-provider-upgrade-required false
     ;;
+  wait)
+    : "${ORM_JOB_ID:?set ORM_JOB_ID}"
+    WAIT_SECONDS="${ORM_WAIT_SECONDS:-15}"
+    MAX_ATTEMPTS="${ORM_WAIT_MAX_ATTEMPTS:-80}"
+    [[ "$WAIT_SECONDS" =~ ^[1-9][0-9]*$ ]] || { echo "ORM_WAIT_SECONDS must be a positive integer" >&2; exit 2; }
+    [[ "$MAX_ATTEMPTS" =~ ^[1-9][0-9]*$ ]] || { echo "ORM_WAIT_MAX_ATTEMPTS must be a positive integer" >&2; exit 2; }
+    for _ in $(seq 1 "$MAX_ATTEMPTS"); do
+      state="$(oci resource-manager job get --job-id "$ORM_JOB_ID" --query 'data."lifecycle-state"' --raw-output)"
+      case "$state" in
+        SUCCEEDED|FAILED|CANCELED)
+          echo "job-terminal-state=$state"
+          [[ "$state" == "SUCCEEDED" ]]
+          exit
+          ;;
+      esac
+      echo "job-state=$state"
+      sleep "$WAIT_SECONDS"
+    done
+    echo "job-wait-timeout" >&2
+    exit 1
+    ;;
   logs)
     : "${ORM_JOB_ID:?set ORM_JOB_ID}"
     oci resource-manager job get-job-logs --job-id "$ORM_JOB_ID" --all | redact_line
@@ -143,11 +172,13 @@ Actions:
   write-vars-template  Write a placeholder variables JSON template.
   install              Package and create an ORM stack from runtime variables.
   create-stack         Create an ORM stack from the zip and variables JSON.
+  update-stack         Repackage and update an existing stack using the same runtime variables file.
   plan                 Create a plan job for ORM_STACK_ID.
   apply-from-plan      Apply only the reviewed ORM_PLAN_JOB_ID.
   drift                Detect stack drift for ORM_STACK_ID.
   recovery             Inspect stack/job/drift state without mutation; review a fresh plan before retrying.
   destroy              Create a destroy job for ORM_STACK_ID; execute requires ORM_CONFIRM_DESTROY=destroy.
+  wait                 Poll ORM_JOB_ID until SUCCEEDED, FAILED, or CANCELED.
   logs                 Fetch redacted ORM_JOB_ID logs.
 
 Mutating actions are dry-run by default. Set OCI_ORM_EXECUTE=true to execute.
