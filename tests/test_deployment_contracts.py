@@ -84,6 +84,15 @@ def test_private_runner_identity_is_bound_to_the_single_runner_instance():
     assert 'output "instance_id"' in runner_outputs
 
 
+def test_oke_stack_guard_reuses_an_active_cluster_before_creating_one():
+    script = read("scripts/ensure-oke-stack.sh")
+
+    assert 'ce cluster list' in script
+    assert '"lifecycle-state" == "ACTIVE"' in script
+    assert 'cluster-reused' in script
+    assert 'orm-stack.sh" install' in script
+
+
 def test_compute_refuses_a_public_ip_before_creating_a_private_deployment():
     example = read("examples/compute/variables.tf")
     example_main = read("examples/compute/main.tf")
