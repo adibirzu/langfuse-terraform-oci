@@ -26,6 +26,8 @@ write_files:
       curl -fsSL https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz -o /tmp/helm.tar.gz
       tar -xzf /tmp/helm.tar.gz -C /tmp
       install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+      curl -fsSL https://dl.k8s.io/release/v1.31.3/bin/linux/amd64/kubectl -o /usr/local/bin/kubectl
+      chmod 0755 /usr/local/bin/kubectl
       export KUBECONFIG=/run/langfuse-application-runner/kubeconfig
       helm repo add langfuse https://langfuse.github.io/langfuse-k8s
       helm repo update
@@ -33,6 +35,29 @@ write_files:
         --set langfuse.serviceAccount.create=true \\
         --set langfuse.serviceAccount.name='${workload_service_account}'
       printf '%s\\n' helm-ready > "$${status}"
+      kubectl rollout status deployment/langfuse-web --namespace langfuse --timeout=15m
+      kubectl run langfuse-healthcheck --namespace langfuse --rm --attach --quiet --restart=Never \\
+        --image=curlimages/curl:8.10.1 --command -- \\
+        curl -fsS 'http://langfuse-web.langfuse.svc.cluster.local:3000/api/public/health?failIfDatabaseUnavailable=true' >/dev/null
+      printf '%s\\n' langfuse-ready > "$${status}"
       printf '%s\\n' runner-ready > "$${status}"
+  - path: /etc/systemd/system/langfuse-application-runner.service
+    permissions: "0644"
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Private Langfuse application runner first-boot bootstrap
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/opt/langfuse-application-runner/bootstrap.sh
+      Restart=on-failure
+      RestartSec=30
+
+      [Install]
+      WantedBy=multi-user.target
 runcmd:
-  - /opt/langfuse-application-runner/bootstrap.sh
+  - systemctl daemon-reload
+  - systemctl enable --now langfuse-application-runner.service
