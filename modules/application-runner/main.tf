@@ -6,6 +6,10 @@ data "oci_core_images" "oracle_linux" {
   sort_order       = "DESC"
 }
 
+resource "terraform_data" "bootstrap_revision" {
+  input = filesha256("${path.module}/templates/cloud-init.yaml.tftpl")
+}
+
 resource "oci_core_instance" "this" {
   availability_domain = var.availability_domain
   compartment_id      = var.compartment_id
@@ -37,6 +41,7 @@ resource "oci_core_instance" "this" {
   }
 
   lifecycle {
+    replace_triggered_by = [terraform_data.bootstrap_revision]
     precondition {
       condition     = !var.assign_public_ip
       error_message = "The private application runner must not receive a public IP."

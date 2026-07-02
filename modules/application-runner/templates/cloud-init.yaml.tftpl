@@ -23,6 +23,16 @@ write_files:
       test -s /run/langfuse-application-runner/kubeconfig
       chmod 0600 /run/langfuse-application-runner/kubeconfig
       printf '%s\\n' kubeconfig-ready > "$${status}"
+      curl -fsSL https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz -o /tmp/helm.tar.gz
+      tar -xzf /tmp/helm.tar.gz -C /tmp
+      install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+      export KUBECONFIG=/run/langfuse-application-runner/kubeconfig
+      helm repo add langfuse https://langfuse.github.io/langfuse-k8s
+      helm repo update
+      helm upgrade --install langfuse langfuse/langfuse --namespace langfuse --create-namespace --wait --timeout 20m \\
+        --set langfuse.serviceAccount.create=true \\
+        --set langfuse.serviceAccount.name='${workload_service_account}'
+      printf '%s\\n' helm-ready > "$${status}"
       printf '%s\\n' runner-ready > "$${status}"
 runcmd:
   - /opt/langfuse-application-runner/bootstrap.sh

@@ -80,7 +80,7 @@ def test_private_runner_identity_is_bound_to_the_single_runner_instance():
     assert 'resource "oci_identity_dynamic_group" "application_runner"' in root
     assert "instance.id = '${module.application_runner[0].instance_id}'" in root
     assert 'resource "oci_identity_policy" "application_runner"' in root
-    assert 'to use cluster-family in compartment id ${var.compartment_id}' in root
+    assert 'to manage cluster-family in compartment id ${var.compartment_id}' in root
     assert 'output "instance_id"' in runner_outputs
 
 
