@@ -10,6 +10,7 @@ variable "project_name" {
 }
 variable "vcn_cidr" { type = string }
 variable "oke_subnet_cidr" { type = string }
+variable "node_pool_subnet_cidr" { type = string }
 variable "data_subnet_cidr" { type = string }
 variable "edge_subnet_cidr" { type = string }
 variable "smoke_vm_subnet_cidr" { type = string }

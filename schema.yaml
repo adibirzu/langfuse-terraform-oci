@@ -14,7 +14,11 @@ variableGroups:
   - title: "Platform"
     variables:
       - kubernetes_version
+      - node_pool_subnet_cidr
       - node_pool_shape
+      - node_pool_availability_domain
+      - node_pool_ocpus
+      - node_pool_memory_gb
       - node_pool_min
       - node_pool_max
       - node_boot_volume_gb
@@ -33,6 +37,7 @@ variableGroups:
 
   - title: "Langfuse"
     variables:
+      - deploy_helm_from_terraform
       - langfuse_replicas
       - worker_replicas
       - clickhouse_mode
@@ -71,10 +76,34 @@ variables:
     default: ""
     description: "Leave blank to use the latest OKE version available in the selected region."
 
+  node_pool_subnet_cidr:
+    title: "OKE Node Pool Subnet CIDR"
+    type: string
+    default: "10.42.50.0/24"
+    description: "Private worker-node subnet. This must be separate from the cluster service subnet."
+
   node_pool_shape:
     title: "OKE Node Shape"
     type: oci:core:instanceshape:name
     default: "VM.Standard.E4.Flex"
+
+  node_pool_availability_domain:
+    title: "OKE Worker Availability Domain"
+    type: string
+    required: true
+    description: "Use the availability-domain name emitted by preflight."
+
+  node_pool_ocpus:
+    title: "OKE Worker OCPUs"
+    type: integer
+    default: 2
+    minimum: 1
+
+  node_pool_memory_gb:
+    title: "OKE Worker Memory (GB)"
+    type: integer
+    default: 16
+    minimum: 1
 
   node_pool_min:
     title: "Langfuse Node Pool Minimum"
@@ -166,6 +195,12 @@ variables:
     default: 2
     minimum: 1
     maximum: 20
+
+  deploy_helm_from_terraform:
+    title: "Install Langfuse Helm Release"
+    type: boolean
+    default: false
+    description: "Enable only from an in-VCN runner or a Resource Manager private endpoint path to the OKE API."
 
   worker_replicas:
     title: "Langfuse Worker Replicas"

@@ -5,6 +5,7 @@ cd "$ROOT"
 terraform fmt -check -recursive
 ./scripts/redact-gate.sh
 terraform validate
+python3 -m pytest --cov=preflight --cov-fail-under=80 -q tests/test_preflight.py
 (
   rg -q 'variable "postgres_deployment_mode"' variables.tf &&
   rg -q 'variable "redis_deployment_mode"' variables.tf &&
@@ -48,16 +49,43 @@ fi
 (
   rg -q 'oci_containerengine_cluster_kube_config' providers.tf &&
   ! rg -q 'config_path|config_context' providers.tf &&
+  rg -q 'config_file_profile' providers.tf &&
+  rg -q 'config_file_profile' examples/compute/main.tf &&
   rg -q 'cluster_region.*= var.region' providers.tf &&
-  rg -q 'worker_image_candidates' modules/oke/main.tf
+  rg -q 'worker_image_candidates' modules/oke/main.tf &&
+  rg -q 'cluster_name.*substr' modules/oke/main.tf &&
+  rg -q 'node_pool_names' modules/oke/main.tf
 ) || {
   echo "OKE providers must use generated token authentication and compatible worker images" >&2
   exit 1
 }
 (
+  rg -q 'node_pool_availability_domain' variables.tf &&
+  rg -q 'availability_domain = var.availability_domain' modules/oke/main.tf &&
+  rg -q '"availability-domain"' scripts/preflight.py &&
+  rg -q '"list"' scripts/preflight.py &&
+  rg -q 'node_pool_availability_domain.*report\["availability_domain"\]' scripts/preflight.py &&
+  ! rg -q 'availability_domain = "AD-1"' modules/oke/main.tf &&
+  rg -q 'node_shape_config' modules/oke/main.tf &&
+  rg -q 'oci_core_service_gateway' modules/network/main.tf &&
+  rg -q 'oci_core_network_security_group_security_rule' modules/network/main.tf
+) || {
+  echo "OKE portability and private network controls are incomplete" >&2
+  exit 1
+}
+(
+  rg -q 'additionalEnv' modules/langfuse/main.tf &&
+  ! rg -q 'extraEnv' modules/langfuse/main.tf &&
+  rg -q 'replicaCount' modules/langfuse/main.tf &&
+  rg -q 'LANGFUSE_USE_OCI_NATIVE_OBJECT_STORAGE' modules/langfuse/main.tf &&
+  rg -q 'oci_psql_db_system_connection_detail' modules/postgres/main.tf
+) || {
+  echo "Langfuse OCI native storage or managed PostgreSQL integration is incomplete" >&2
+  exit 1
+}
+(
   rg -q 'resolve-data-services' scripts/orm-stack.sh &&
-  rg -q 'dbsystem-count' scripts/resolve-data-services.sh &&
-  rg -q 'redis-node-count' scripts/resolve-data-services.sh &&
+  rg -q 'resolve_data_service_modes' scripts/preflight.py &&
   rg -q 'postgres_deployment_mode.*"auto"' dist/orm-variables.template.json
 ) || {
   echo "ORM data-service capacity resolver is incomplete" >&2
@@ -70,6 +98,17 @@ if ! rg -q 'postgres_deployment_mode.*"auto"' dist/orm-variables.template.json |
 fi
 ( cd examples/private && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
 ( cd examples/public-edge && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
+( cd examples/compute && terraform init -backend=false >/dev/null && terraform validate >/dev/null )
+(
+  rg -q 'module "network"' examples/compute/main.tf &&
+  rg -q 'create_network' examples/compute/variables.tf &&
+  rg -q 'source *= "oracle/oci"' examples/compute/versions.tf &&
+  rg -q 'smoke_egress' modules/network/main.tf &&
+  rg -q 'Tenant IAM prerequisites' README.md
+) || {
+  echo "standalone Compute deployment must provision its private network and bootstrap egress" >&2
+  exit 1
+}
 FORBIDDEN_NAMES="langfuse-""cap|langfuse-public-""edge|oci_context.py use ""cap"
 if rg -n "$FORBIDDEN_NAMES" README.md docs scripts examples; then
   echo "hardcoded environment/example name found outside the generic runbook title/path" >&2
@@ -89,13 +128,17 @@ if ! rg -n '^scripts/resolve-data-services.sh$' /tmp/langfuse-orm-zip-list.txt >
   echo "package is missing the ORM data-service capacity resolver" >&2
   exit 1
 fi
+if ! rg -n '^scripts/preflight.py$' /tmp/langfuse-orm-zip-list.txt >/dev/null; then
+  echo "package is missing the OCI prerequisite engine" >&2
+  exit 1
+fi
 if rg -n 'private-cap|cap-test-runbook' /tmp/langfuse-orm-zip-list.txt; then
   echo "package contains stale cap-specific paths that are no longer present in the repo" >&2
   exit 1
 fi
 TEMPLATE="$(./scripts/orm-stack.sh write-vars-template)"
 test -f "$TEMPLATE"
-ORM_COMPARTMENT_ID='COMPARTMENT_OCID_PLACEHOLDER' ORM_STACK_DISPLAY_NAME='${PROJECT_NAME}' ORM_VARIABLES_JSON="$TEMPLATE" ./scripts/orm-stack.sh install >/tmp/langfuse-orm-dry-run.txt
+ORM_COMPARTMENT_ID='COMPARTMENT_OCID_PLACEHOLDER' ORM_STACK_DISPLAY_NAME="\${PROJECT_NAME}" ORM_VARIABLES_JSON="$TEMPLATE" ./scripts/orm-stack.sh install >/tmp/langfuse-orm-dry-run.txt
 
 ORM_STACK_ID='STACK_OCID_PLACEHOLDER' ./scripts/orm-stack.sh plan >/tmp/langfuse-orm-plan-dry-run.txt
 ORM_STACK_ID='STACK_OCID_PLACEHOLDER' ORM_PLAN_JOB_ID='PLAN_JOB_OCID_PLACEHOLDER' ./scripts/orm-stack.sh apply-from-plan >/tmp/langfuse-orm-apply-dry-run.txt

@@ -1,6 +1,12 @@
 output "private_endpoint" {
-  value       = null
-  description = "OCI provider v8 does not expose a stable PostgreSQL private endpoint attribute; resolve from db_system_id during post-create DB bootstrap."
+  value       = data.oci_psql_db_system_connection_detail.this.primary_db_endpoint[0].fqdn
+  sensitive   = true
+  description = "Private PostgreSQL endpoint resolved after the DB system becomes available."
+}
+
+output "admin_password" {
+  value     = random_password.admin.result
+  sensitive = true
 }
 
 output "db_system_id" {

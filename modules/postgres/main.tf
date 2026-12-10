@@ -34,10 +34,14 @@ resource "oci_psql_db_system" "this" {
   credentials {
     username = "langfuse_admin"
     password_details {
-      password_type = "PLAIN_TEXT"
-      password      = random_password.admin.result
+      password_type = "VAULT_SECRET"
+      secret_id     = oci_vault_secret.admin_password.id
     }
   }
   freeform_tags = var.freeform_tags
   defined_tags  = var.defined_tags
+}
+
+data "oci_psql_db_system_connection_detail" "this" {
+  db_system_id = oci_psql_db_system.this.id
 }
